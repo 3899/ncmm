@@ -4,7 +4,7 @@
 
 ```yaml
 # 配置文件版本
-version: 1.2.11
+version: 1.2.12
 
 # 顶级多账号管理
 accounts:
@@ -14,14 +14,7 @@ accounts:
   secondary:
     - "./fan1.json"
     - "./fan2.json" # 不要的账号可以删除或者前面加#注释
-  # 每个 Cookie 对应的移动端 X-antiCheatToken（从各自的移动端抓包获取，每个设备/账号唯一）
-  # 目前只有每日推歌任务（dailySongShare）需要 antiCheatToken。
-  # 黑胶会员领取（vipMemberGift.enableClaim）不校验该 token：留空也能领取，网页版扫码登录得到的 Cookie 可直接领取。
-  # 每日推歌需要移动端 Cookie 和匹配的移动端 UA。没有配置 token 的账号会自动跳过每日推歌。
-  # iphone/ipad的UA填在network.user_agent.eapi； Android的UA两个都要填network.user_agent.xeapi、network.user_agent.eapi。
-  antiCheatTokens:
-    "./cookie.json": ""
-    # "./fan1.json": ""
+  # 注：v1.2.12 起全项目已升级为动态实时获取易盾 checkToken，不再需要手工配置 antiCheatTokens（旧配置自动升级时会平滑清理）。
 
 # ncmm task 批量任务执行配置总开关。
 # 若命令行没有指定任何具体任务(例如运行 ncmm task)，则会执行 task 中所有配置为 true 的任务。
@@ -37,9 +30,9 @@ task:
   musician-vip: false
   # 是否在批量执行中包含自动发布/删除图文笔记任务
   note: false
-  # 是否开启每日分享歌曲并抽奖，需要填写antiCheatTokens
+  # 是否开启每日分享歌曲并抽奖（自动动态获取 checkToken）
   daily-song-share: true
-  # 是否开启赠送和领取VIP任务；领取不要求antiCheatTokens
+  # 是否开启赠送和领取VIP任务
   vip-member-gift: true
   # 是否在批量执行中包含乐迷团任务
   fansgroup: true
@@ -54,7 +47,9 @@ task:
   fast_tasks:
     - daily-song-share     # 每日推歌发布任务
     - VipTask              # 黑胶 VIP 任务
+    - TreasureChest        # 云贝定时宝箱 (实验性)
     - Reserve              # 预约领云贝
+    - RedPacket            # 云贝时段红包雨 (实验性)
     - ViewVipCenter        # 浏览会员中心
     - LikeComment          # 点赞评论和动态
     - FollowArtist         # 关注歌手
@@ -66,9 +61,11 @@ task:
     - vip-member-gift      # 黑胶会员赠送和领取任务（云端）
     - fansgroup            # 乐迷团任务
 
-  # 慢任务列表。包含所有听歌、刷播放量等耗时数分钟到数十分钟的任务。
+  # 慢任务列表。包含所有听歌、刷播放量及激励视频等耗时数分钟到数十分钟的任务。
   slow_tasks:
     - ListenIndie          # 探索小众歌曲 (约7分钟)
+    - WatchVideoYunbei     # 看视频赚云贝 (实验性)
+    - Lottery              # 三活动补次数与抽奖 (实验性)
     - PlayDailyRecommend   # 日推歌曲播放 (约30~45分钟)
     - playids              # 播放指定歌曲任务
     - musician-vip         # 音乐人VIP进阶任务 (含播放任务)
@@ -92,7 +89,8 @@ network:
     web_player: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.0.0 Safari/537.36"
     # 移动手机APP客户端（eapi协议接口，如音乐人做任务、防风控套件相关API）所使用的 User-Agent
     eapi: "NeteaseMusic 9.4.95/6806 (iPhone; iOS 16.6.1; zh_CN)"
-    # XEAPI/AEAPI Android 移动客户端 User-Agent。Android 每日推歌、Android vipMemberGift 需要填写抓包移动端 UA。
+    # XEAPI/AEAPI Android 移动客户端 User-Agent。
+    # 留空时云贝任务自动回退内置 Android 16 (9.6.05) UA 并解析版本与机型参数；Android 每日推歌 / vipMemberGift 可按需填写抓包 UA。
     xeapi: ""
 
 
@@ -162,6 +160,9 @@ sign:
   enableVipTask: true
   # 云贝精细化做任务配置
   yunbeiTask:
+    # 独立控制主/辅账号是否执行云贝任务（供 ncmm yunbei 与 task 使用；旧配置升级自动继承 sign.enableMain / enableSecondaries）
+    enableMain: true
+    enableSecondaries: true
     # 浏览会员中心任务开关
     enableViewVipCenter: true
     # 点赞评论和动态任务开关
@@ -170,9 +171,13 @@ sign:
     enableListenIndie: true
     # 预约领云贝任务开关
     enableReserve: true
-    # 关注歌手任务开关
+    # [实验性] 预约明日奖励升级（source=503 激励视频，默认关闭）
+    enableReserveUpgrade: false
+    # [实验性] 定时宝箱任务开关（默认关闭）
+    enableTreasureChest: false
+    # 关注歌手任务开关（先查原列表防误取关，完成后先领奖再自动撤销并核验恢复）
     enableFollowArtist: true
-    # 红心歌曲任务开关
+    # 红心歌曲任务开关（先查原列表防误取消，完成后先领奖再自动撤销并核验恢复）
     enableLikeSong: true
     # 收藏歌曲任务开关
     enableCollectSong: true
@@ -184,6 +189,24 @@ sign:
     enablePlayDailyRecommend: false
     # 播放日推歌曲使用的播放引擎："" 继承 playids.playMode，可选 legacy / web
     playDailyRecommendMode: ""
+    # [实验性] 红包雨自动领开关（每天4个时段，固定最高档 rank=1，默认关闭）
+    enableRedPacket: false
+    # [实验性] 三活动（刮刮乐/好运翻卡/扭蛋）自动抽奖开关（默认关闭）
+    enableLottery: false
+    # [实验性] 每个抽奖活动单轮最大抽奖次数（1~30）
+    lotteryMaxDraws: 30
+    # [实验性] 三活动看激励视频循环补足次数开关（默认关闭）
+    enableLotteryWatchVideo: false
+    # [实验性] 三活动独立会话并发领次数开关（默认关闭）
+    lotteryChanceParallel: false
+    # [实验性] 看视频赚云贝开关（按服务端阶梯逐阶领取并核验流水，默认关闭）
+    enableWatchVideoYunbei: false
+    # [实验性] 看视频赚云贝单轮最大阶数（1~50）
+    videoMaxStages: 50
+    # [实验性] 基础奖励到账后自动续领广告翻倍链开关（默认关闭）
+    enableAdDouble: false
+    # [实验性] 单笔奖励广告翻倍最大续领层数（1~50）
+    adMaxLayers: 50
 
 # 模拟播放日推干扰配置
 mixPlay:
@@ -230,9 +253,8 @@ note:
   autoDelete: true
 
 # 每日推歌发布配置
-# 重要：每日推歌需要使用同一移动端会话抓到的移动端 Cookie、匹配的移动端 UA 和 antiCheatToken。
+# 重要：每日推歌需要使用同一移动端会话的移动端 Cookie 与匹配的移动端 UA；checkToken 已自动动态生成，无需手工填写。
 # Android Cookie 走 network.user_agent.xeapi；iPhone/iPad Cookie 走 network.user_agent.eapi。
-# antiCheatToken 为空时任务会直接跳过；Android 线 network.user_agent.xeapi 为空时会跳过。
 dailySongShare:
   enableMain: true
   enableSecondaries: false
@@ -271,8 +293,7 @@ dailySongShare:
 
 # 黑胶会员免费送任务配置
 # Android Cookie 会按 network.user_agent.xeapi 走 XEAPI；iPhone/iPad Cookie 会按 network.user_agent.eapi 走 EAPI。
-# 没有 os Cookie 的网页版 Cookie 会按 UA 自动识别协议，因此网页版扫码登录的 Cookie 也能直接领取。
-# 领取不校验 accounts.antiCheatTokens（留空即可），赠送不需要 token；每账号每月限领一次。
+# 没有 os Cookie 的网页版 Cookie 会按 UA 自动识别协议，因此网页版扫码登录的 Cookie 也能直接领取；每账号每月限领一次。
 # 赠送默认只让主账号执行：辅助账号需要显式把 enableGiftSecondaries 设为 true 才会一起赠送。
 vipMemberGift:
   enableMain: true                # 主号是否启用任务
@@ -359,7 +380,7 @@ updater:
 notify:
   # 总开关，默认关闭
   enabled: false
-  # 任务被跳过（如缺 antiCheatToken）时是否纳入汇总推送，默认关闭
+  # 任务被跳过（如账号未启用或条件未达标）时是否纳入汇总推送，默认关闭
   on_skip: false
   # 推送标题前缀，便于多机区分
   title_prefix: "ncmm"
@@ -434,21 +455,7 @@ Cookie 导入和二维码登录由子进程完成登录验证与 Cookie 落盘�
 
 ## 听歌/播放类任务配置
 
-```yaml
-# 听歌/播放类任务通用配置
-play:
-    # 播放类任务使用网页端会话（请求时剔除 os cookie）。服务端据此按网页端下发带 authSecret 的
-    # 媒体地址，播放才会被计入任务（乐迷团「播放歌曲」、playids 刷歌、日推播放、音乐人有效播放等）。
-    # 关闭后回到旧的 App 会话行为（历史上播放不计数）。默认 true。
-    webSession: true
-```
-
-- **背景**：网易云服务端通过请求里是否存在 `os` cookie 区分客户端类型。带 `os=android` / `iPhone OS` / `pc` 时，`/weapi/song/enhance/player/url/v1` 返回的媒体地址**不含 `authSecret`**，服务端不把这次播放计入任务；剔除 `os`（或置为 `web`）后地址带 `authSecret` 与 `cdntag=mark=os_web,...`，播放即被计入。
-- **影响范围**：只影响播放类请求的 Cookie（取播放地址 / 下载音频 / 上报播放日志都会剔除 `os`）；其它任务（发布动态、签到、云贝、音乐人、每日推歌等）仍使用原 Cookie 与 UA，`antiCheatTokens` 的按文件名索引方式不变。
-- **各任务的差异**：
-  - **乐迷团「播放歌曲」**：剔除 `os` + 上报改真机网页端形态（`startplay` + `play`，无 `time`/`end`）到 `clientlogusf.music.163.com` + 音频完整下载 + 不再等待整首时长（2 首约 15 秒）；
-  - **`playids` 刷歌 / 云贝日推播放 / 音乐人有效播放**：**只同步 Cookie 处理（剔除 `os`）**，上报内容、上报域名与"整首时长等待"逻辑与原实现完全一致——这些任务的时长/有效播放口径依赖真实时长，刻意不改。
-- **排障**：乐迷团播放日志会打印 `播放地址 authSecret=true/false`。若为 `false`，说明该请求被判为 App 会话，播放不会计数（检查是否被自定义配置或代理改写了 Cookie）。
-- **回退**：置 `webSession: false` 即恢复旧行为（乐迷团播放回到旧 `music.163.com` 域名 + `startplay`/`playend` + 等待整首时长；刷歌类回到带 `os` 的原行为）。
-- **注意**：黑胶任务「每日听3首VIP歌曲」实测其计数只走 App 端专有通道，`ncmm` 会跳过并提示需在手机 App 内手动完成。
+> `play.webSession` 已于 v1.2.8 废弃并强制锁定为 `false`。如需启用网页端播放计分，请在 `playids.playMode`、`musician.play.playMode`、`fansgroup.playMode` 或 `sign.yunbeiTask.playDailyRecommendMode` 中切换为 `web`，并按需调整顶层 `webPlayback` 参数。
+>
+> - **注意**：黑胶任务「每日听3首VIP歌曲」实测其计数只走 App 端专有通道，`ncmm` 会跳过并提示需在手机 App 内手动完成。
 

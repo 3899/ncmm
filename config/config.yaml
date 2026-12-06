@@ -1,9 +1,9 @@
 # NCMM 核心配置。建议优先使用 WebUI；手动修改后需重启服务。
 # 字符串、路径和持续时间建议保留引号；布尔值仅使用 true / false。
 # 配置文件版本，由程序用于识别配置结构，请勿手动降级。
-version: 1.2.11
+version: 1.2.12
 
-# 账号与移动端凭据
+# 账号配置
 accounts:
   # 主账号 Cookie JSON 文件路径。
   main: "./cookie.json"
@@ -11,13 +11,6 @@ accounts:
   secondary:
     - "./fan1.json"
     - "./fan2.json"
-
-  # Cookie 文件与移动端 X-antiCheatToken 的一一映射。
-  # 每日推歌（dailySongShare）必须使用同一移动端会话抓到的 Cookie、UA 与 Token，缺失时会跳过。
-  # 黑胶会员领取（vipMemberGift）不校验该 token：留空也能领取，网页版扫码登录得到的 Cookie 可直接使用。
-  antiCheatTokens:
-    "./cookie.json": ""
-    # "./fan1.json": ""
 
 # 网络请求与多端协议 UA
 network:
@@ -36,8 +29,8 @@ network:
     web_player: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.0.0 Safari/537.36"
     # iPhone / iPad 移动端 EAPI 请求使用的抓包 UA。
     eapi: "neteasemusic/9.6.05 (iPhone; iOS 16.6.1; Scale/2.00)"
-    # Android XEAPI / AEAPI 请求使用的抓包 UA；Android 推歌和领会员需要配置。
-    xeapi: ""
+    # Android XEAPI / AEAPI 
+    xeapi: "NeteaseMusic/9.6.05.260923162310(9006005);Dalvik/2.1.0 (Linux; U; Android 16; 23127PN0CC Build/BP2A.250605.031.A3)"
 
 # 批量任务总控。仅执行 ncmm task 且命令行未指定具体任务时使用下列开关。
 task:
@@ -49,9 +42,9 @@ task:
   musician-sign: true
   # 在批量执行中包含音乐人 VIP 月度进阶，可能耗时较长。
   musician-vip: true
-  # 在批量执行中包含每日推歌与抽奖，需要移动端 Token（antiCheatTokens）。
+  # 在批量执行中包含每日推歌与抽奖（动态生成 checkToken）。
   daily-song-share: false
-  # 在批量执行中包含黑胶会员赠送与领取；领取不要求 antiCheatToken，网页版 Cookie 也可领取。
+  # 在批量执行中包含黑胶会员赠送与领取；网页版 Cookie 也可领取。
   vip-member-gift: true
   # 在批量执行中包含乐迷团日常打卡。
   fansgroup: false
@@ -65,7 +58,9 @@ task:
   # 快任务内部执行顺序，通常为秒级任务，非开发调试无需修改。
   fast_tasks:
     - VipTask          # 黑胶 VIP 日常任务
+    - TreasureChest    # 云贝定时宝箱
     - Reserve          # 预约领云贝
+    - RedPacket        # 云贝时段红包雨
     - ViewVipCenter    # 浏览会员中心
     - LikeComment      # 点赞评论和动态
     - FollowArtist     # 关注歌手
@@ -80,6 +75,8 @@ task:
   # 慢任务内部执行顺序，包含真实等待或连续播放，可能耗时数分钟至数十分钟。
   slow_tasks:
     - ListenIndie        # 探索小众歌曲，约 7 分钟
+    - WatchVideoYunbei   # 看视频赚云贝（完整激励视频协议）
+    - Lottery            # 三活动补次数与抽奖（刮刮乐/好运翻卡/扭蛋）
     - PlayDailyRecommend # 日推播放，约 31～45 分钟
     - playids            # 指定歌曲播放，耗时取决于目标与间隔
     - musician-vip       # 音乐人 VIP 进阶，可能包含长时播放
@@ -94,8 +91,12 @@ sign:
   enableSecondaries: false
   # 执行黑胶会员成长值任务与福利领取。
   enableVipTask: true
-  # 云贝子任务开关；仅影响 sign 中对应步骤。
+  # 云贝子任务开关；支持通过 ncmm yunbei 单独执行或独立控制主/辅账号。
   yunbeiTask:
+    # 主账号执行云贝任务（true/false；取消注释可覆盖 sign.enableMain）。
+    enableMain: true
+    # 辅助账号执行云贝任务（true/false；可独立于 sign.enableSecondaries 单独控制）。
+    enableSecondaries: false
     # 浏览会员中心。
     enableViewVipCenter: true
     # 点赞评论和动态。
@@ -104,6 +105,10 @@ sign:
     enableListenIndie: true
     # 预约新歌领取云贝。
     enableReserve: true
+    # 预约明日奖励升级（观看 source=503 激励视频提高次日预约金额，默认关闭）。
+    enableReserveUpgrade: false
+    # 领取定时宝箱（倒计时结束后领取，默认关闭）。
+    enableTreasureChest: false
     # 关注歌手。
     enableFollowArtist: true
     # 红心歌曲。
@@ -118,14 +123,24 @@ sign:
     enablePlayDailyRecommend: false
     # 播放日推歌曲使用的播放引擎："" 继承 playids，legacy=旧版逻辑，web=独立 Web 浏览器播放引擎。
     playDailyRecommendMode: ""
-    # 自动领取时段红包雨（每天4个时段，每时段最多6次，无风控要求）。
+    # 自动领取时段红包雨（每天4个时段，每时段最多6次，固定最高档 rank=1，默认关闭）。
     enableRedPacket: false
-    # [实验性] 自动执行刮刮乐/好运翻卡/扭蛋抽奖（仅消耗当前已有次数，需手动开启）。
+    # 自动执行刮刮乐/好运翻卡/扭蛋抽奖（消耗当前可用次数，自动捕捉阶梯奖励，默认关闭）。
     enableLottery: false
-    # [实验性] 模拟看视频增加抽奖次数及额外领128云贝（存在广告反作弊检测风险，默认关闭）。
+    # 每个抽奖活动单轮最多抽奖次数（1～30）。
+    lotteryMaxDraws: 30
+    # 完整广告协议循环补足三活动抽奖次数（刮刮乐+1/翻卡+3/扭蛋+1，默认关闭）。
     enableLotteryWatchVideo: false
-    # [实验性] 自动执行看视频赚云贝（共15阶段，每天上限约28320云贝，每次模拟8秒视频停留并上报权益，存在反作弊检测风险，默认关闭）。
+    # 三活动使用独立会话并发领取次数（缩短耗时约 2/3，默认关闭）。
+    lotteryChanceParallel: false
+    # 完整广告协议执行看视频赚云贝（按服务端阶梯逐阶领取并核验流水，默认关闭）。
     enableWatchVideoYunbei: false
+    # 看视频赚云贝单轮最大阶数（1～50）。
+    videoMaxStages: 50
+    # 每笔云贝基础奖励到账后自动执行广告翻倍与阶梯续领（耗时较长，默认关闭）。
+    enableAdDouble: false
+    # 单笔奖励后最多续领广告翻倍层数（1～50，仅在 enableAdDouble=true 时生效）。
+    adMaxLayers: 50
 
 # 听歌/播放类任务通用配置
 play:
@@ -232,7 +247,7 @@ musician:
   enableVipNote: true
   # VIP 进阶任务执行专属播放目标。
   enableVipPlay: true
-  # VIP 进阶任务完成且到达领取时间后自动领取黑胶 VIP（每月一次，需要 antiCheatToken）。
+  # VIP 进阶任务完成且到达领取时间后自动领取黑胶 VIP（每月一次，自动动态获取 checkToken）。
   enableVipClaim: true
 
   # 留空或填 0 时继承 playids 对应配置。
@@ -248,7 +263,7 @@ musician:
     gap_min: 0
     gap_max: 0
 
-# 每日推歌。需要对应账号的 antiCheatToken 和移动端 UA。
+# 每日推歌（自动动态获取 checkToken）。
 dailySongShare:
   # 主账号执行每日推歌。
   enableMain: true
@@ -310,7 +325,7 @@ fansgroup:
   # 如遇乐迷团播放任务无法完成且未触发风控时，可按需手动开启（true）。
   webSession: false
 
-# 黑胶会员赠送与领取。领取不校验 antiCheatToken：留空也能领，网页版扫码登录的 Cookie 同样可用。
+# 黑胶会员赠送与领取。网页版扫码登录的 Cookie 同样可用。
 vipMemberGift:
   # 主账号参与会员赠送与领取。
   enableMain: true

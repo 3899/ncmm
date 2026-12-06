@@ -52,7 +52,7 @@ ncmm update --apply
 单文件安装更新后需重启 `ncmm`。官方 Docker 镜像仅允许检查版本，应通过宿主机拉取新镜像。
 
 > [!IMPORTANT]
-> **强制升级**：如果发布方在某个 release 里声明了必须升级（普通更新不会声明），那么过了宽限期后，业务命令（`task` / `sign` / `playids` / `musician` / `note` / `daily-song-share` / `vip-member-gift` / `fansgroup` / `plugin`）会被拦截，进程以**退出码 3** 结束，并打印要求版本、原因与升级方式；`update`、`version`、`web`、`login`、`auth`、`help` 始终可用，因此随时可以自救。宽限期内只打印一行提醒，功能不受影响。详见 [配置说明](configuration.md) 的 `updater` 一节。
+> **强制升级**：如果发布方在某个 release 里声明了必须升级（普通更新不会声明），那么过了宽限期后，业务命令（`task` / `sign` / `yunbei` / `playids` / `musician` / `note` / `daily-song-share` / `vip-member-gift` / `fansgroup` / `plugin`）会被拦截，进程以**退出码 3** 结束，并打印要求版本、原因与升级方式；`update`、`version`、`web`、`login`、`auth`、`help` 始终可用，因此随时可以自救。宽限期内只打印一行提醒，功能不受影响。详见 [配置说明](configuration.md) 的 `updater` 一节。
 
 ---
 
@@ -100,27 +100,35 @@ ncmm login qrcode -o fan1.json
 > **说明**：扫码登录会使用全新隔离的临时会话启动（不沿用旧文件中的 `os=pc` 等客户端残留），请求沿用 `network.user_agent.weapi`（默认 `NeteaseMusicDesktop`）以避免 Chrome UA 无易盾指纹时触发 `8821` 风控；二维码格式与 `x-login-chain-id` 请求头对齐官网 `ctWebLogin`，轮询间隔为 **2~3 秒随机抖动**，手机扫码后（`802`）会实时回显扫码账号昵称，登录成功后自动补齐网页前端标识 Cookie（`WNMCID`、`WEVNSM`、`_ntes_nuid`、`_ntes_nnid` 等），生成的 Cookie 可直接用于 `playMode: web` 播放计分。
 
 ### 手机号登录 (`phone`)
-支持 **Web 网页模式（默认，推荐）** 与 **PC 客户端模式** 两种通道：
+支持 **iOS App 模式（默认，推荐·免滑块）**、**Web 网页模式（官网 URS + 易盾滑块）** 与 **PC 客户端模式** 三种通道：
 
 ```bash
-# 示例 1：Web 网页模式（默认）——启动本地一次性验证页，在浏览器拖动易盾滑块获取短信并登录
+# 示例 1：iOS App 模式（默认）——按手机号派生稳定 iPhone 指纹，免滑块直连发码登录
 ncmm login phone 188xxxx8888
 
-# 示例 2：Web 网页模式（服务器/远程场景自定义监听地址）
+# 示例 2：iOS App 模式（配合 --send-only / --captcha 非交互登录，或指定海外区号）
+ncmm login phone 188xxxx8888 --send-only
+ncmm login phone 188xxxx8888 --captcha 123456 -o fan1.json
+
+# 示例 3：Web 网页模式——启动本地一次性验证页，在浏览器拖动易盾滑块获取短信并登录
+ncmm login phone 188xxxx8888 --mode web
 ncmm login phone 188xxxx8888 --addr 0.0.0.0:18923 -o fan1.json
 
-# 示例 3：PC 客户端模式（旧版 EAPI 通道，支持验证码或密码）
+# 示例 4：PC 客户端模式（旧版 EAPI 通道，支持验证码或密码登录）
 ncmm login phone 188xxxx8888 --mode pc
-ncmm login phone 188xxxx8888 --mode pc -p "YourPassword"
+ncmm login phone 188xxxx8888 -p "YourPassword"
 ```
-- `--mode` (String): 登录通道，可选 `web`（默认，走官网 URS SM4 + VDF + 易盾滑块，签发纯净网页版 Cookie 并补齐网页前端标识字段）或 `pc`（旧版 PC EAPI 通道；若未显式传 `--mode` 但传入了 `-p` / `--captcha` / `--send-only`，会自动切换为 `pc` 模式）。
+- `--mode` (String): 登录通道，可选：
+  - `ios`（默认）：iOS App EAPI 免滑块短信通道，按手机号确定性派生稳定 iPhone 设备画像，支持海外区号、`--send-only` 与 `--captcha`；
+  - `web`：官网 URS SM4 + VDF + 易盾滑块，签发纯净网页版 Cookie 并补齐网页前端标识字段（若未显式指定 `--mode` 但传入了 `--addr`，会自动切换为 `web` 模式）；
+  - `pc`：旧版 PC EAPI 通道（若未显式指定 `--mode` 但传入了 `-p` / `--password`，会自动切换为 `pc` 模式）。
 - `--addr` (String): `web` 模式下本地易盾验证页监听地址，默认 `127.0.0.1:0`（随机空闲端口）；远程访问可指定如 `0.0.0.0:18923`。
 - `-o` / `--output` (String): 自定义登录成功后的 Cookie 输出文件名（如 `fan1.json`）。
 - `--countrycode` / `--ctcode` (Int): 国家及地区代码，默认 `86` (中国大陆)。
 - `-t` / `--timeout` (Duration): 登录操作的超时时间，默认 `10m` (10分钟)。
 - `-p` / `--password` (String): 登录账号密码（仅 `pc` 模式）。
-- `--captcha` (String): 直接传入短信验证码跳过交互输入（仅 `pc` 模式）。
-- `--send-only` (Bool): 仅发送短信验证码后退出（仅 `pc` 模式）。
+- `--captcha` (String): 直接传入短信验证码跳过交互输入（`ios` / `pc` 模式）。
+- `--send-only` (Bool): 仅发送短信验证码后退出（`ios` / `pc` 模式）。
 - `-n` / `--nickname` (String): 回收手机号注册新账号时的昵称（`8860`，仅 `pc` 模式）。
 
 ### Cookie 直接导入 (`cookie`)
@@ -274,6 +282,30 @@ ncmm --home run sign
   ✅ VIP乐签成功, 获得经验=10
   ✅ 黑胶成长值已一键领取成功
 ```
+
+---
+
+## 3.5. 独立云贝中心任务 (`ncmm yunbei`)
+
+该命令将云贝中心任务从日常黑胶 VIP 签到中解耦，支持按子任务精细过滤与独立账号开关（`sign.yunbeiTask.enableMain` / `enableSecondaries`），适合搭配高频 cron 单独巡检定时宝箱或红包雨，或在指定小号上单独跑云贝。
+
+```bash
+# 1. 按 config.yaml 中 sign.yunbeiTask 的账号与开关配置执行完整云贝任务
+ncmm yunbei
+
+# 2. 高频轻量巡检：仅检查定时宝箱与红包雨（推荐每 1~2 小时跑一次）
+ncmm yunbei --tasks chest,rain
+
+# 3. 仅在指定 Cookie 文件上执行指定子任务
+ncmm yunbei --tasks sign,chest,reserve,video,lottery --cookie-file ./fan1.json
+```
+
+### 📌 参数说明
+- `--tasks` (String)：逗号分隔的云贝子任务名称，留空时执行配置中开启的全部云贝任务。支持的别名：
+  - `sign`（云贝每日签到）、`chest`（定时宝箱，实验性）、`reserve`（预约领云贝 + 可选明日升级）、`rain`（红包雨，实验性）、`lottery` / `chances`（三活动补次数与抽奖，实验性）、`video`（看视频赚云贝，实验性）、`like`（红心歌曲）、`follow`（关注歌手）、`listen`（探索小众歌曲）、`view-vip`（浏览会员中心）、`comment`（点赞评论）、`collect`（收藏歌曲）、`note`（发布动态）、`share`（分享歌曲）、`play-daily`（播放日推）、`claim`（仅领取已完成任务）。
+- `--cookie-file` (String)：仅对指定 Cookie 文件执行云贝任务，忽略 `sign.yunbeiTask.enableMain / enableSecondaries` 配置。
+
+> **说明**：所有新增的实验性协议/广告任务（定时宝箱、预约升级、红包雨、三活动补次数/抽奖、看视频赚云贝、广告翻倍链）均默认关闭，需在 `config.yaml` 或 WebUI 中手动开启对应开关后才会实际执行。运行结束会自动输出全量分页统计的今日云贝总收入、当前余额与今日只读提现统计。
 
 ---
 
@@ -431,7 +463,7 @@ ncmm --home run task --daily-song-share
 ```
 
 ### 💡 运行流程与原理
-1. **前置校验**：每日推歌必须使用同一移动端会话抓到的移动端 Cookie、匹配的移动端 UA 和 `accounts.antiCheatTokens` 中对应的 token。未配置 token 时，命令会直接跳过，不会发起发布或抽奖请求。
+1. **前置校验**：每日推歌需要使用同一移动端会话的 Cookie 与匹配的移动端 UA；`checkToken` 已升级为运行期自动动态生成，不再需要手工在 `config.yaml` 中配置 `accounts.antiCheatTokens`。
 2. **账号选择**：命令行传入 `--cookie-file` 时只执行该账号；否则将依次读取并执行 `accounts.main`（当 `dailySongShare.enableMain` 为 true 时）以及 `accounts.secondary`（当 `dailySongShare.enableSecondaries` 为 true 时）。
 3. **歌曲选择**：若配置了 `dailySongShare.songId`，则固定分享该歌曲；留空时读取 `dailySongShare.playlistId`，默认使用 `13848930701`，从歌单歌曲中随机选择一首。
 4. **图文素材**：标题和正文优先使用 `dailySongShare` 专属配置，缺省时继承 `note` 的本地/远程内容库；图片可使用歌曲封面、歌单封面或自定义图片池。
@@ -474,7 +506,7 @@ ncmm vip-member-gift [--cookie-file <cookie文件路径>]
 
 ### 💡 运行流程与原理
 1. **前置校验**：执行会员任务需要一个已登录的 Cookie；协议按 Cookie 里的 `os` 或 `network.user_agent` 自动识别（Android 需要 `network.user_agent.xeapi`，iPhone/iPad 需要 `network.user_agent.eapi`）。没有 `os` 标记的**网页版 Cookie**（如 `ncmm login qrcode` 扫码登录得到的）会按 UA 自动识别，同样可以领取。
-2. **关于 antiCheatToken**：领取接口不校验该 token，`accounts.antiCheatTokens` 中**留空也能正常领取**；未配置时命令会打印一行提示后继续执行。只有每日推歌（`ncmm daily-song-share`）才必须配置它。
+2. **关于 checkToken**：需要反作弊令牌的接口现已自动实时向易盾动态获取 `checkToken`，无需任何手工抓包配置。
 3. **领取频次**：每个账号每月限领一次（由云端互助池记录），重复执行会提示“已领过”并跳过。
 4. **账号选择**：命令行传入 `--cookie-file` 时只执行该账号（并按主账号对待，允许赠送）；否则将依次读取并执行 `accounts.main`（当 `vipMemberGift.enableMain` 为 true 时）以及 `accounts.secondary`（当 `vipMemberGift.enableSecondaries` 为 true 时）。
 5. **赠送角色**：主账号按 `vipMemberGift.enableGift` 决定是否赠送；辅助账号还需要额外打开 `vipMemberGift.enableGiftSecondaries`（默认关闭）。被跳过的辅助账号会打印一行说明。
