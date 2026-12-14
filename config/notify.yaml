@@ -13,6 +13,21 @@ webhook:
   #   {"msg_type":"text","content":{"text":"{{title}}\n{{content}}"}}
   body_template: ""
 
+# 多目标 Webhook 列表（可选，支持多个机器人插件或外部服务同时接收通知，按 URL 自动去重）
+# webhooks:
+#   - name: qqbot
+#     enabled: true
+#     url: "http://127.0.0.1:5606/notify"
+#     method: POST
+#   - name: tgbot
+#     enabled: true
+#     url: "http://127.0.0.1:5607/notify"
+#     method: POST
+#   - name: feishu
+#     enabled: true
+#     url: "http://127.0.0.1:5608/notify"
+#     method: POST
+
 # Bark
 bark:
   enabled: false

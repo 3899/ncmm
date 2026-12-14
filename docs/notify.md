@@ -30,7 +30,7 @@ notify:
 
 ## 支持通道
 
-- 自定义 Webhook（`body_template` 支持 `{{title}}` `{{content}}` `{{level}}` `{{time}}` `{{host}}`）
+- 自定义 Webhook（单目标 `webhook` 与多目标列表 `webhooks`，`body_template` 支持 `{{title}}` `{{content}}` `{{level}}` `{{time}}` `{{host}}`，多机器人插件可共存互不覆盖）
 - Bark
 - Server酱 / Server酱 Turbo
 - Telegram

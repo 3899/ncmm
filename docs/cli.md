@@ -11,6 +11,7 @@
 - `-c` / `--config` (String)：指定配置文件 `config.yaml` 的路径。若未指定，且配置了 `--home`，程序将自动尝试加载 `--home` 目录下的 `config.yaml`；若仍未找到，默认尝试加载 `${HOME}/.ncmm/config.yaml`；若该文件不存在，则会使用程序内置的默认配置值。
 - `--home` (String)：指定数据存储的家目录。默认值为当前用户的系统家目录（`${HOME}`）。该家目录将用于存放运行日志（`log/`）、Cookie 状态文件（`cookie.json`）以及本地 Badger 数据库（`database/`）。通过配合不同 `--home` 路径，可以极简、安全地实现多账号数据物理隔离。
 - `--debug` (Boolean)：开启命令行调试模式。开启后，日志会强制输出到标准输出（Stdout），日志级别临时设为 `debug`，并输出底层的网络请求调试信息。
+- `--verbose` (Boolean)：开启轻量脱敏诊断模式。开启后仅输出精简的业务状态（如宝箱/红包雨/视频阶段与广告耗时参数），不打印原始 HTTP 报文、Cookie 或 Token，适合排查接口风控或将日志脱敏反馈至 Issue。
 
 ### WebUI (`ncmm web`)
 
@@ -47,9 +48,11 @@ ncmm --home /path/to/home auth clear --yes
 ```bash
 ncmm update
 ncmm update --apply
+ncmm update --apply --proxy-mode direct
+ncmm update --apply --proxy https://gh-proxy.org
 ```
 
-单文件安装更新后需重启 `ncmm`。官方 Docker 镜像仅允许检查版本，应通过宿主机拉取新镜像。
+单文件安装更新后需重启 `ncmm`（`--proxy-mode` 支持 `auto` / `direct` / `mirror`，手填 `--proxy` 未带末尾 `/` 会自动补全）。官方 Docker 镜像仅允许检查版本，应通过宿主机拉取新镜像。
 
 > [!IMPORTANT]
 > **强制升级**：如果发布方在某个 release 里声明了必须升级（普通更新不会声明），那么过了宽限期后，业务命令（`task` / `sign` / `yunbei` / `playids` / `musician` / `note` / `daily-song-share` / `vip-member-gift` / `fansgroup` / `plugin`）会被拦截，进程以**退出码 3** 结束，并打印要求版本、原因与升级方式；`update`、`version`、`web`、`login`、`auth`、`help` 始终可用，因此随时可以自救。宽限期内只打印一行提醒，功能不受影响。详见 [配置说明](configuration.md) 的 `updater` 一节。
@@ -132,7 +135,7 @@ ncmm login phone 188xxxx8888 -p "YourPassword"
 - `-n` / `--nickname` (String): 回收手机号注册新账号时的昵称（`8860`，仅 `pc` 模式）。
 
 ### Cookie 直接导入 (`cookie`)
-支持自动识别 Header 字符串、JSON 数组、Netscape 文件等多种 Cookie 格式，并可将解析出的标准化 JSON 格式 Cookie 写入到指定输出 file，且自动登记回写至配置文件中：
+支持自动识别 Header 字符串、多种 JSON 结构（EditThisCookie 数组、Resty Jar、包装对象、域名分组对象及 Firefox Cookie Quick Manager 嵌套对象）和 Netscape 文件，并将解析出的标准化 JSON 格式 Cookie 写入指定输出文件，同时自动登记回写至配置文件中：
 ```bash
 # 1. 导入 Cookie 字符串（默认作为辅助账号，自动另存为 fan_<UID>.json 并自动追加到 config.yaml）
 ncmm login cookie 'MUSIC_U=xxxx; __csrf=yyyy;'
@@ -154,7 +157,7 @@ ncmm login cookie -f ./my_fan.txt -o my_fan.json
   - **自动保存（无需手动指定 `-o`）**：如果您使用 `-f ./fan1.txt` 导入，系统会自动为您另存为 `fan1.json`；若直接传入 Cookie 字符串导入，主账号默认保存为 `cookie.json`，辅助账号默认保存为 `fan_<UID>.json`。
   - **手动保存**：如果您想给导入的 Cookie 起个别名，也可以用 `-o` 强行指定文件名（例如 `-o fan2.json`）。
   - **存放目录**：如果您填写的是相对路径（如 `fan1.json`），系统会自动将它保存到您通过 `--home` 参数指定的运行工作目录下。
-- `--format` (String): 手动指定导入 Cookie 文件的格式（支持 `json`、`netscape` 或 `header`），不指定则程序会自动探测并尝试三种格式。
+- `--format` (String): 手动指定导入 Cookie 文件的格式（支持 `auto` / `default` / `json` / `netscape` / `header`），留空或传 `auto`/`default` 时程序会自动探测并尝试全部格式。
 
 ### CookieCloud 同步 (`cookiecloud`)
 ```bash
@@ -301,11 +304,12 @@ ncmm yunbei --tasks sign,chest,reserve,video,lottery --cookie-file ./fan1.json
 ```
 
 ### 📌 参数说明
-- `--tasks` (String)：逗号分隔的云贝子任务名称，留空时执行配置中开启的全部云贝任务。支持的别名：
+- `--tasks` (String)：逗号分隔的云贝子任务名称，留空时执行配置中开启的全部云贝任务；**显式指定时直接覆盖 `sign.yunbeiTask.enable*` 对应开关**（便于关闭日常批量任务里的宝箱/红包雨开关，而用独立高频 cron 执行 `ncmm yunbei --tasks chest,rain`）。支持的别名：
   - `sign`（云贝每日签到）、`chest`（定时宝箱，实验性）、`reserve`（预约领云贝 + 可选明日升级）、`rain`（红包雨，实验性）、`lottery` / `chances`（三活动补次数与抽奖，实验性）、`video`（看视频赚云贝，实验性）、`like`（红心歌曲）、`follow`（关注歌手）、`listen`（探索小众歌曲）、`view-vip`（浏览会员中心）、`comment`（点赞评论）、`collect`（收藏歌曲）、`note`（发布动态）、`share`（分享歌曲）、`play-daily`（播放日推）、`claim`（仅领取已完成任务）。
 - `--cookie-file` (String)：仅对指定 Cookie 文件执行云贝任务，忽略 `sign.yunbeiTask.enableMain / enableSecondaries` 配置。
+- `--verbose` (Bool，全局参数)：输出简洁的脱敏业务诊断信息（关键状态字段与接口结果摘要，不刷 HTTP dump，绝不打印 Cookie/Token）。
 
-> **说明**：所有新增的实验性协议/广告任务（定时宝箱、预约升级、红包雨、三活动补次数/抽奖、看视频赚云贝、广告翻倍链）均默认关闭，需在 `config.yaml` 或 WebUI 中手动开启对应开关后才会实际执行。运行结束会自动输出全量分页统计的今日云贝总收入、当前余额与今日只读提现统计。
+> **说明**：未指定 `--tasks` 时，所有实验性协议/广告任务（定时宝箱、预约升级、红包雨、三活动补次数/抽奖、看视频赚云贝、广告翻倍链）均默认关闭，需在 `config.yaml` 或 WebUI 中手动开启对应开关后才会实际执行；显式指定 `--tasks` 时则按指定的子任务直接执行。运行结束会自动输出全量分页统计的今日云贝总收入、当前余额与今日只读提现统计。
 
 ---
 
@@ -512,4 +516,33 @@ ncmm vip-member-gift [--cookie-file <cookie文件路径>]
 5. **赠送角色**：主账号按 `vipMemberGift.enableGift` 决定是否赠送；辅助账号还需要额外打开 `vipMemberGift.enableGiftSecondaries`（默认关闭）。被跳过的辅助账号会打印一行说明。
 6. **云端中转**：默认使用内置的云端服务地址中转 Token。为保护隐私，获取 Token 时上报者的 `donor_uid` 将被自动脱敏，且上传时不会携带您的账号昵称等个人敏感信息。
 7. **自建/私有部署云服务**：如果你希望完全使用自己的专属中转服务器，可以查看项目中的 [vip_member_gift_cloud](../tools/vip_member_gift_cloud/README.md) 自部署文档。通过 Docker 或 Python 即可快速完成私有云端服务搭建。配置时将 `vipMemberGift.cloud.baseUrl` 指向你的私有服务地址，`vipMemberGift.cloud.token` 填入你的自定义服务密钥即可。
+
+---
+
+## 9. 共享歌曲池互刷 (`ncmm shared-pool`)
+
+`ncmm shared-pool`（别名 `ncmm pool`）用于连接独立部署的 `pool-hub` 共享池云服务器，通过多账号并发播放他人歌曲赚取共享时长，并支持音乐人一键绑定与进度保活上报（开启 `sharedPool.enabled: true` 后也可随 `ncmm web` 自动后台挂机）。
+
+```bash
+# 1. 前台执行一轮多账号并发互刷
+ncmm shared-pool run
+ncmm shared-pool run --concurrency 2 --max-minutes 60
+ncmm shared-pool run --account ./fan1.json
+
+# 2. 查看共享池钱包余额、听歌槽位与音乐人停播状态
+ncmm shared-pool status
+
+# 3. 通过主账号临时公开歌单（3~5 秒自动建删，零 Cookie 上传）一键绑定音乐人
+ncmm shared-pool bind-artist
+ncmm shared-pool bind-artist --artist-id 123456
+
+# 4. 立即用主账号向共享池上报官方音乐人播放进度（用于达标停播与保活）
+ncmm shared-pool report
+```
+
+- `run`：前台执行一轮共享池并发互刷，支持 `--account`（指定单个账号）、`--concurrency`（覆盖并发数 1~3）与 `--max-minutes`（覆盖单日分钟上限）。
+- `status`：查看远端钱包可用余额、托管与预冻结时长、已占听歌槽位及音乐人 VIP 进度/停播状态。
+- `bind-artist`：通过主账号自动创建并清理临时公开歌单核验音乐人归属（支持 `--artist-id` 显式指定）。
+- `report`：立即向共享池上报主账号的官方音乐人进度（执行 `musician` 任务时在开启 `sharedPool.autoReportMusician` 后也会自动静默联动上报）。
+- 服务端自建部署指南见 [tools/pool-hub/README.md](../tools/pool-hub/README.md)。
 

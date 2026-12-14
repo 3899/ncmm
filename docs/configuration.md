@@ -4,7 +4,7 @@
 
 ```yaml
 # 配置文件版本
-version: 1.2.12
+version: 1.3.0
 
 # 顶级多账号管理
 accounts:
@@ -189,7 +189,7 @@ sign:
     enablePlayDailyRecommend: false
     # 播放日推歌曲使用的播放引擎："" 继承 playids.playMode，可选 legacy / web
     playDailyRecommendMode: ""
-    # [实验性] 红包雨自动领开关（每天4个时段，固定最高档 rank=1，默认关闭）
+    # [实验性] 红包雨自动领开关（每天5个时段：00:00-11:59/12:00-15:59/16:00-19:59/20:00-21:59/22:00-23:59，自动选最高云贝档，默认关闭）
     enableRedPacket: false
     # [实验性] 三活动（刮刮乐/好运翻卡/扭蛋）自动抽奖开关（默认关闭）
     enableLottery: false
@@ -197,7 +197,7 @@ sign:
     lotteryMaxDraws: 30
     # [实验性] 三活动看激励视频循环补足次数开关（默认关闭）
     enableLotteryWatchVideo: false
-    # [实验性] 三活动独立会话并发领次数开关（默认关闭）
+    # [实验性] 三活动独立会话并发领次数开关（易触发 code=2002 广告频控，建议关闭，默认关闭）
     lotteryChanceParallel: false
     # [实验性] 看视频赚云贝开关（按服务端阶梯逐阶领取并核验流水，默认关闭）
     enableWatchVideoYunbei: false
@@ -353,6 +353,36 @@ fansgroup:
   # 乐迷团点赞笔记任务完成后是否自动取消本次点赞（默认 true）
   autoUnlikeNote: true
 
+# 共享歌曲池互刷（矿池模式：在云服务器网页注册/编歌/查被播统计，本地仅填网址与密钥挂机）
+sharedPool:
+  # 总开关，默认关闭（开启后随 ncmm web 自动后台运行，不阻塞 playids 与签到）
+  enabled: false
+  # 共享池云服务器地址，例如 https://pool.example.com
+  hubUrl: ""
+  # 从云服务器用户网页复制的挂机密钥（pool_token）
+  token: ""
+  # 访问共享池云服务器是否复用账号代理；默认 false 直连，听歌仍走各自代理池
+  hubUseProxy: false
+  # 允许主账号参与挂机赚时间（自动排除自己及绑定音乐人名下歌曲）
+  enableMain: true
+  # 允许辅助账号参与挂机赚时间
+  enableSecondaries: true
+  # 可选：显式指定哪 1~3 个本地账号 Cookie 路径参与（留空按上方开关自动选取）
+  accounts: []
+  # 多账号并发听歌数（1~3）
+  maxConcurrentAccounts: 2
+  # 拟人化作息时间窗（HH:MM-HH:MM，默认留空表示全天运行）
+  activeHours: ""
+  # 每个参与账号每日通过共享池贡献的最大分钟数
+  dailyMaxMinutes: 60
+  # 两首共享池歌曲之间的随机间隔下限/上限（秒，默认 1~5 秒）
+  gapMin: 1
+  gapMax: 5
+  # 本地穿插官方日推混听防风控（默认关闭，日推不计入互换时长）
+  enableMixPlay: false
+  # 执行 musician 或后台运行时，自动用主号向云服务器主动上报官方 VIP 进度保活
+  autoReportMusician: true
+
 # 自动更新与版本检测配置
 updater:
   # 是否启用新版本检测与日志提醒（默认开启。每天最多请求一次 GitHub API）
@@ -360,9 +390,13 @@ updater:
   check: true
   # 是否在检测到新版本时自动下载并热替换二进制（默认开启。容器环境将自动忽略此项）
   auto_update: true
+  # 空闲时自动热重启（仅在 auto_update=true 且有新版本就绪时生效，默认开启）
+  auto_restart: true
   # 代理镜像列表，由上至下顺序尝试直到成功。留空或未配置则使用内置默认列表。
   # 系统会自动首先尝试直连，失败后才会按顺序尝试下方的代理镜像。
   proxy_mirrors:
+    - "https://gh-proxy.org/"
+    - "https://axisnow.gh-proxy.org/"
     - "https://gh-proxy.com/"
     - "https://ghproxy.net/"
     - "https://githubproxy.cc/"

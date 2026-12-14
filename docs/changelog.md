@@ -1,5 +1,47 @@
 # 📝 版本更新记录
 
+## v1.3.0
+
+#### ✨ 新增功能
+
+- **共享歌曲池互刷与音乐人保活体系（`sharedPool` / `ncmm shared-pool` / `tools/pool-hub`，关联 #37、#58）**：
+  - 新增矿池模式共享歌曲池客户端与独立命令行 `ncmm shared-pool`（别名 `pool`，提供 `run`、`status`、`bind-artist`、`report` 子命令），支持 1~3 个本地账号并发听歌互刷赚取时长、拟人化作息时间窗（`activeHours`）、每日贡献分钟上限（`dailyMaxMinutes`）及可选本地日推混听（`enableMixPlay`）；
+  - 支持通过临时公开歌单自动建删（3~5 秒）一键完成音乐人归属绑定（零 Cookie 上传），并在后台运行或执行 `musician` 任务时自动向服务端同步官方 VIP 进度实现达标停播与保活；
+  - WebUI 同步集成共享池状态卡片、一键绑定/上报与策略配置，并在 `tools/pool-hub/` 提供可独立部署的共享池服务端。
+- **内置机器人插件生态（`ncmmbot`）与插件 WebUI 托管**：
+  - 插件市场与安装器支持多插件总仓库定位语法（如 `crossgg/ncmm-bot#qqbot`、`#tgbot`、`#feishu`），自动平滑重定向历史旧仓库源，支持飞书与 Telegram 机器人对接；
+  - 通知系统新增多目标 Webhook 列表 `webhooks`（支持与单目标 `webhook` 并存），使多个机器人插件与自定义推送互不覆盖；
+  - 新增 WebUI 插件内嵌页面（隔离 CSP iframe）、统一动作调用桥（`plugin_ui`）以及常驻插件进程托管能力。
+- **账号 Cookie 状态持久化与手动实时检测（修复 #61）**：
+  - WebUI 新增 `webui-account-status.json` 持久化保存 Cookie 导入、登录及手动探测状态，并结合 `cookie.json` 修改时间（`mtime`）判断有效性，彻底解决导入或登录后刷新页面误报「失效」的问题；
+  - 账号中心每行新增手动「检测」按钮（`POST /api/v1/accounts/check`），使用只读隔离副本实时验证登录态而不回写原 Cookie 文件，前端准确区分「有效 / 失效 / 未知」三态。
+- **轻量脱敏诊断参数 `--verbose` 与运行结果三态（`partial`）**：
+  - 新增全局参数 `--verbose`，仅输出精简脱敏业务状态与广告执行耗时诊断（不含原始 HTTP 报文、Cookie 或 Token），原有 `--debug` 行为保持不变；
+  - 任务运行状态升级为三态（`success` / `partial` / `failed`）：云贝实验性子任务部分失败时保持退出码 `0` 并输出结构化 `[NCMM_RUN_STATUS]` 事件，WebUI 以黄色「部分失败」徽标与独立筛选/清理选项清晰呈现，同时与失败通知解耦（`2007`/`2002` 不触发误报推送，账号 Cookie 失效等致命故障仍正常报错并推送）。
+
+#### 💫 体验优化与协议对齐
+
+- **云贝协议、红包雨与激励视频全面对齐真机（修复 #62）**：
+  - 定时宝箱（`detail/info`、`receive`）与红包雨（`info`、`play`、`direct/gain/form`）统一切换至 Aegis `/xeapi` 通道并补齐真实 Header；红包雨改为按 `coinRank` 自动选最高云贝档、交叉核验 `activityInfo` 场次额度、对齐约 8 秒小游戏等待并增加首轮失败熔断及轮次间 2~4 秒随机间隔；文档与配置同步修正为每天 5 个时段；
+  - 激励视频广告（`/xeapi/ad/get`、`/xeapi/ad/listening/rights/gain`）按真机抓包修正：补齐独立 `x-anticheattoken` 与 `cmpageid`，仅视频素材（`creativeType == 2`）上报 `incentive/video` 且完播写入实际播放秒数，停留时长统一纳入 `validVideoInterval` 与 `rightsGainDuration` 并叠加 1~3 秒随机抖动，纯看视频类（`rightsGainMethod == 1`）不再强发 `conversion`；
+  - 新增账号级串行广告冷却（常规 3~6 秒，遇到 `code=2002` 后冷却 8~12 秒）与红包雨单场连续 2 次 `2002` 翻倍止损（本场剩余轮次跳过翻倍但照领基础云贝）；并在配置说明中标注 `lotteryChanceParallel` 易触发 `2002` 建议关闭；
+  - 业务错误日志默认展示服务端返回的 `message`/`msg` 与脱敏 `[diag]` 诊断行（含 `traceId`）；非 Android 端 Cookie 触发 `2007` 或广告无素材时自动给出建议导入 Android 端 Cookie 的提示；
+  - 显式传入 `ncmm yunbei --tasks ...` 时优先覆盖配置中的 `sign.yunbeiTask.enable*` 开关，方便独立高频巡检；同时消除任务运行时失败重复打印 Usage 帮助文本的问题。
+- **在线更新加速代理自定义选择**：
+  - WebUI 更新面板与 CLI `ncmm update --apply` 支持自定义切换加速通道（`auto` / `direct` / `mirror`）与镜像地址（`--proxy-mode` / `--proxy`），自动补全地址格式并在失效镜像上平滑回退。
+- **Cookie 导入解析统一与规范化（修复 #59、#61）**：
+  - 统一 CLI 与 WebUI 的 Cookie JSON 解析逻辑，兼容 EditThisCookie 数组、Resty Jar、包装对象、域名分组对象及 Firefox Cookie Quick Manager 嵌套对象；`--format` 兼容 `""` / `auto` / `default`，修正帮助文案中 `netscape` 拼写；
+  - 增强 CookieCloud 与本地 Cookie 导入的域名规范化、鉴权字段筛选及登录验证准确性。
+
+#### 🐞 Bug 修复
+
+- **修复 Cookie / CookieCloud 导入验证问题（#59）**：修复部分域名与 Cookie 结构在导入校验时误判失败的问题。
+- **修复账号列表「失效」误报与失效空跑（#61）**：移除 `RunReward.CookieValid` 的 `omitempty` 防止 `false` 丢失，修复历史记录缺字段被降级渲染为「失效」以及 Cookie 失效时任务仍以 `success` 退出的问题。
+- **修复定时宝箱与红包雨协议及状态误报（#62）**：修复定时宝箱 `2007` 无服务端提示、红包雨无剩余机会仍连发 6 轮请求且全失败后仍标记 `success` 的问题。
+- **修复远端公告日期解析兼容性**：放宽 `notices.go` 的时间解析，兼容 `2026-12-6` 等不补零日期写法。
+
+---
+
 ## v1.2.12
 
 #### ✨ 新增功能
@@ -33,7 +75,10 @@
 
 - **云贝互动任务安全增强**：红心歌曲（`LikeSong`）与关注歌手（`FollowArtist`）改为先拉取原始红心/关注列表防误撤销，完成并优先领取奖励后再撤销并轮询确认状态恢复；`ListenIndie` 保持原有稳定听歌链路，温和补充实时进度与单首金额动态查询及可选翻倍衔接。
 - **协议请求头精准对齐**：Aegis、云贝协议与 iOS 短信登录均保留与移动端一致的原始 Header 大小写（如 `x-music-u`、`X-MUSIC-LOC-SITE`、`X-antiCheatToken`、`cm_no_encrypt_native_tag_20220105`），并补齐 `Accept`、`Referer` 与系统 TLS 证书校验。
-- **WebUI 策略配置体验升级**：签到与云贝配置页将「常规云贝子任务」与「实验性云贝任务与广告协议」拆卡展示，所有实验性开关及配套参数均附带醒目「实验性」标签。
+- **WebUI 策略配置与在线更新体验升级**：
+  - 签到与云贝配置页将「常规云贝子任务」与「实验性云贝任务与广告协议」拆卡展示，所有实验性开关及配套参数均附带醒目「实验性」标签；
+  - 系统设置发现新版本时，更新面板内新增「下载更新通道」选择（自动轮询 / 仅 GitHub 直连 / 公共与配置加速镜像 / 自定义加速地址），CLI `ncmm update --apply` 同步支持 `--proxy-mode` 与 `--proxy`；
+  - 统一默认 GitHub 加速镜像列表（`gh-proxy.org` 等 6 个镜像），同步至代码兜底、插件安装与插件市场；所有手填加速地址自动补全协议与末尾 `/`，遇到返回 `200` 网页 HTML 或损坏压缩包的失效镜像时自动跳过并尝试下一个源。
 
 #### 🐞 Bug 修复
 

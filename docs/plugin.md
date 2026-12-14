@@ -50,6 +50,7 @@ ncmm plugin run report -- --days 7 --format json
 | 变量名 | 说明 | 示例 |
 | :--- | :--- | :--- |
 | `NCMM_PLUGIN` | 标记当前由 ncmm 宿主调用（值固定为 `"1"`） | `"1"` |
+| `NCMM_EXE` | 宿主 `ncmm` 可执行文件绝对路径（便于插件反向调用 `ncmm`） | `"/usr/local/bin/ncmm"` |
 | `NCMM_HOME` | ncmm 数据与工作目录绝对路径 | `"/data"` 或 `"C:\Users\...\.ncmm"` |
 | `NCMM_CONFIG_PATH` | 当前使用的 `config.yaml` 绝对路径 | `"/data/config.yaml"` |
 | `NCMM_NOTIFY_FILE` | 当前通知配置文件 `notify.yaml` 路径 | `"/data/notify.yaml"` |
@@ -135,7 +136,12 @@ ncmm plugin install https://example.com/ncmm-report_Linux_x86_64.tar.gz
 
 # 2. 从 GitHub 公开或私有仓库远程安装 (配合 Token)
 ncmm plugin install <用户名>/<仓库名> --token ghp_xxxxxxxxxxxx
+
+# 3. 从多插件总仓库安装指定子插件（如内置机器人插件 crossgg/ncmm-bot#feishu / #tgbot / #qqbot）
+ncmm plugin install crossgg/ncmm-bot#feishu
 ```
+
+> WebUI 插件中心支持内置插件市场一键安装与升级、常驻机器人插件进程托管，以及通过隔离 CSP iframe 嵌入插件自定义配置页面（`plugin_ui`）。
 
 ### 3. WebUI 与调度说明
 - **独立任务设计**：插件与日常打卡任务（`ncmm task`）保持独立解耦，日常打卡不隐式触发插件，确保打卡任务纯粹可控。

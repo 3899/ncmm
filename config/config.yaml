@@ -1,7 +1,7 @@
 # NCMM 核心配置。建议优先使用 WebUI；手动修改后需重启服务。
 # 字符串、路径和持续时间建议保留引号；布尔值仅使用 true / false。
 # 配置文件版本，由程序用于识别配置结构，请勿手动降级。
-version: 1.2.12
+version: 1.3.0
 
 # 账号配置
 accounts:
@@ -123,7 +123,7 @@ sign:
     enablePlayDailyRecommend: false
     # 播放日推歌曲使用的播放引擎："" 继承 playids，legacy=旧版逻辑，web=独立 Web 浏览器播放引擎。
     playDailyRecommendMode: ""
-    # 自动领取时段红包雨（每天4个时段，每时段最多6次，固定最高档 rank=1，默认关闭）。
+    # 自动领取时段红包雨（每天5个时段：00:00-11:59/12:00-15:59/16:00-19:59/20:00-21:59/22:00-23:59，每时段最多6次，自动选最高云贝档，默认关闭）。
     enableRedPacket: false
     # 自动执行刮刮乐/好运翻卡/扭蛋抽奖（消耗当前可用次数，自动捕捉阶梯奖励，默认关闭）。
     enableLottery: false
@@ -131,7 +131,7 @@ sign:
     lotteryMaxDraws: 30
     # 完整广告协议循环补足三活动抽奖次数（刮刮乐+1/翻卡+3/扭蛋+1，默认关闭）。
     enableLotteryWatchVideo: false
-    # 三活动使用独立会话并发领取次数（缩短耗时约 2/3，默认关闭）。
+    # 三活动使用独立会话并发领取次数（易触发 code=2002 广告频控，建议关闭，默认关闭）。
     lotteryChanceParallel: false
     # 完整广告协议执行看视频赚云贝（按服务端阶梯逐阶领取并核验流水，默认关闭）。
     enableWatchVideoYunbei: false
@@ -343,6 +343,36 @@ vipMemberGift:
     # 自建云端服务 Token，使用内置服务时留空。
     token: ""
 
+# 共享歌曲池互刷（矿池模式：在云服务器网页注册/编歌/查被播统计，本地仅填网址与密钥挂机）
+sharedPool:
+  # 总开关；默认关闭（开启后随 ncmm web 自动后台运行，不阻塞 playids 与签到）。
+  enabled: false
+  # 共享池云服务器地址，例如 https://pool.example.com。
+  hubUrl: "https://ncmm-pool.801088.xyz/"
+  # 从云服务器用户网页复制的挂机密钥（pool_token）。
+  token: ""
+  # 访问共享池云服务器是否复用账号代理；默认 false 直连，听歌仍走各自代理池。
+  hubUseProxy: false
+  # 允许主账号参与挂机赚时间（自动排除自己及绑定音乐人名下歌曲）。
+  enableMain: true
+  # 允许辅助账号参与挂机赚时间。
+  enableSecondaries: true
+  # 可选：显式指定哪 1～3 个本地账号 Cookie 路径参与（留空按上方开关自动选取）。
+  accounts: []
+  # 多账号并发听歌数（取值 1～3，开启并发可大幅缩短多账号挂机总耗时）。
+  maxConcurrentAccounts: 2
+  # 拟人化作息时间窗（HH:MM-HH:MM，默认留空表示全天运行）。
+  activeHours: ""
+  # 每个参与账号每日通过共享池贡献的最大分钟数（同时受账号 Badger 日上限约束）。
+  dailyMaxMinutes: 60
+  # 两首共享池歌曲之间的随机间隔下限/上限（秒，默认 1～5 秒）。
+  gapMin: 1
+  gapMax: 5
+  # 本地穿插官方日推混听防风控（默认关闭，按需开启；日推不向服务端申请租约，不计入互换时长）。
+  enableMixPlay: false
+  # 执行 musician 或后台运行时，自动用主号向云服务器主动上报官方 VIP 进度保活。
+  autoReportMusician: true
+
 # 失败汇总通知。通道凭据在 notify.yaml 中配置。
 notify:
   # 开启任务失败汇总推送；至少还需在 notify.yaml 启用一个通道。
@@ -370,7 +400,6 @@ updater:
   proxy_mirrors:
     - "https://gh-proxy.org/"
     - "https://axisnow.gh-proxy.org/"
-    - "https://v4.gh-proxy.org/"
     - "https://gh-proxy.com/"
     - "https://ghproxy.net/"
     - "https://githubproxy.cc/"
