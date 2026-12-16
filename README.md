@@ -87,6 +87,7 @@
 为了获得更好的阅读体验，本项目的详细使用手册已拆分为以下子文档：
 
 * 🖥️ [WebUI 使用说明](docs/webui.md) — 启动方式、账号管理、定时任务、安全设置和完整界面预览。
+* 🎶 [共享歌曲池使用指南](docs/shared-pool.md) — 社区互助听歌原理、快速接入、零 Cookie 音乐人绑定、达标停播/低速维稳策略及配置说明。
 * ⚙️ [配置文件详解](docs/configuration.md) — 了解 `config.yaml` 详细配置字段及各项任务开关说明。
 * 🧩 [插件机制与开发标准](docs/plugin.md) — 了解插件安装、WebUI 托管、内置机器人插件及自定义开发规范。
 * 🔔 [失败通知](docs/notify.md) — 运行失败汇总推送（Webhook / 多目标 Webhooks / Bark / TG / 钉钉等，通道配置独立 `notify.yaml`）。

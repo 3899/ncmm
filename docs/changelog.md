@@ -1,5 +1,31 @@
 # 📝 版本更新记录
 
+## v1.3.1
+
+#### ✨ 新增功能
+
+- **共享歌曲池防作弊与自动封禁策略（`tools/pool-hub`）**：
+  - 服务端新增 `speed_hack_ban_limit`（`POOL_SPEED_HACK_BAN_LIMIT`）与 `min_finish_ratio`（`POOL_MIN_FINISH_RATIO`）配置，支持在 24 小时内累计超速或低心跳违规达阈值后自动封禁对应钱包，并在管理后台开放策略调节。
+
+#### 💫 体验优化与配置调整
+
+- **移除 `fansgroup.webSession` 配置与 WebUI 选项**：
+  - 从 `config.yaml`、`config_schema.go` 及 WebUI 乐迷团配置页移除 `fansgroup.webSession` 开关与说明，并将 `fansgroup.playMode` 默认 `legacy` 模式说明调整为跳过播放任务（如需执行乐迷团播放请切换 `web` 独立 Web 播放引擎）；旧版本配置自动升级时平滑清理该字段。
+- **WebUI 实验性云贝任务补充风险提示**：
+  - 在「实验性云贝任务与广告协议」卡片中明确标注「可能随时失效导致云贝封号，请谨慎开启」。
+- **WebUI 与共享池体验优化**：
+  - 优化 WebUI 定时任务页命令文本过长时的展示与排版；
+  - 放宽共享池因高峰丢包导致的心跳不足判定（心跳最小间隔由 `15s` 放宽至 `10s`，并在结算响应中返回 `heartbeat_count` / `required_hb`），补充 `docs/shared-pool.md` 使用文档；
+  - 移除失效的 `v4.gh-proxy.org` 加速镜像并对齐相关默认配置与测试。
+
+#### 🐞 Bug 修复
+
+- **修复每日推歌 `daily-song-share` 返回 `code=250` 异常（#48）**：
+  - 每日推歌与抽奖统一改用内存隔离的 Android `/eapi/` 协议通道（对齐 Android `9.6.05` 设备与 `mConfigInfo` 参数），兼容 Android/iOS/PC/Web Cookie 且不回写污染 `cookie.json`；
+  - 默认 `dailySongShare.topics` 调整为空数组 `[]`，避免因未加入默认乐迷团或活动话题失效导致发动态触发 `code=250`。
+
+---
+
 ## v1.3.0
 
 #### ✨ 新增功能

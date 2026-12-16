@@ -4,7 +4,7 @@
 
 ```yaml
 # 配置文件版本
-version: 1.3.0
+version: 1.3.1
 
 # 顶级多账号管理
 accounts:
@@ -253,8 +253,8 @@ note:
   autoDelete: true
 
 # 每日推歌发布配置
-# 重要：每日推歌需要使用同一移动端会话的移动端 Cookie 与匹配的移动端 UA；checkToken 已自动动态生成，无需手工填写。
-# Android Cookie 走 network.user_agent.xeapi；iPhone/iPad Cookie 走 network.user_agent.eapi。
+# 说明：每日推歌与抽奖统一走内存隔离的 Android /eapi/ 协议通道（优先使用 network.user_agent.xeapi，留空自动回退内置 Android 9.6.05 UA）；
+# Android / iOS / PC / 网页端 Cookie 均可直接使用且不会回写污染 cookie.json；checkToken 已自动动态生成，无需手工填写。
 dailySongShare:
   enableMain: true
   enableSecondaries: false
@@ -271,20 +271,12 @@ dailySongShare:
   messages: []
   messagesFile: []
   autoDelete: true # 是否自动删除
-  # 发布时候带上的话题
-  topics:
-    - name: "音乐合伙人的乐迷团"
-      id: "13827903"
-      type: 3
-      subType: 11
-    - name: "申请音乐合伙人"
-      id: "195425749"
-      type: 2
-      subType: 0
-    - name: "音乐合伙人星探计划"
-      id: "200773579"
-      type: 2
-      subType: 0
+  # 发布时附带的话题对象；默认留空 []（避免未加入对应乐迷团或话题失效导致 code=250），按需取消注释填写
+  topics: []
+#    - name: "音乐合伙人的乐迷团"
+#      id: "13827903"
+#      type: 3
+#      subType: 11
   ## 是否自动抽奖
   lottery:
     enabled: true

@@ -1,7 +1,7 @@
 # NCMM 核心配置。建议优先使用 WebUI；手动修改后需重启服务。
 # 字符串、路径和持续时间建议保留引号；布尔值仅使用 true / false。
 # 配置文件版本，由程序用于识别配置结构，请勿手动降级。
-version: 1.3.0
+version: 1.3.1
 
 # 账号配置
 accounts:
@@ -142,11 +142,6 @@ sign:
     # 单笔奖励后最多续领广告翻倍层数（1～50，仅在 enableAdDouble=true 时生效）。
     adMaxLayers: 50
 
-# 听歌/播放类任务通用配置
-play:
-  # [已废弃] 播放类任务使用网页端会话（请求时剔除 os cookie）。
-  # 因网易云风控升级会导致播放任务异常，现已默认禁用并废弃。
-  webSession: false
 
 # 独立 Web 播放引擎通用参数（仅当任务 playMode 设为 web 时生效）
 webPlayback:
@@ -193,7 +188,7 @@ playids:
   # 歌曲 ID 使用英文逗号分隔；idsFile 支持本地文件和 HTTP/HTTPS 地址。
   ids: "3366663042"
   idsFile:
-    - "https://ncmm.cc.cd/34p793j2"
+    - "https://d.801088.xyz/songids"
     # - "./ids.txt"
 
 # 日推混听。在指定歌曲中穿插每日推荐，降低播放行为单一性。
@@ -219,7 +214,7 @@ note:
     - "每日歌单推荐"
   # 标题文本来源，支持本地路径或 HTTP/HTTPS 地址。
   titlesFile:
-    - "https://ncmm.cc.cd/4pjvv5j7"
+    - "https://d.801088.xyz/notetittle"
   # 随机正文池；与 messagesFile 读取到的内容合并。
   messages:
     - "穿梭在拥挤的人潮里，耳机隔开外界的喧闹，一首喜欢的歌，就是奔波路上最安稳的小港湾。"
@@ -230,10 +225,10 @@ note:
     - "夏夜晚风拂过肩头，耳机里的歌声缓缓流淌，把这个季节独有的浪漫与温柔尽数收藏。"
   # 正文文本来源，支持本地路径或 HTTP/HTTPS 地址。
   messagesFile:
-    - "https://ncmm.cc.cd/457fuy38"
+    - "https://d.801088.xyz/note"
   # 配图来源，支持本地图片、图片直链或包含链接的文本文件。
   imageUrls:
-    - "https://picsum.photos/800/600"
+    - "https://d.801088.xyz/photos"
 
 # 音乐人任务
 musician:
@@ -287,19 +282,12 @@ dailySongShare:
   # 发布完成后自动删除推歌动态。
   autoDelete: true
   # 发布时附带的话题对象；type 和 subType 为接口参数。
-  topics:
-    - name: "音乐合伙人的乐迷团"
-      id: "13827903"
-      type: 3
-      subType: 11
-    - name: "申请音乐合伙人"
-      id: "195425749"
-      type: 2
-      subType: 0
-    - name: "音乐合伙人星探计划"
-      id: "200773579"
-      type: 2
-      subType: 0
+  topics: []
+    # 如需指定话题可以删除上面的[] ,并取消#注释
+    #- name: "音乐合伙人的乐迷团"
+    #  id: "13827903"
+    #  type: 3
+    #  subType: 11
   lottery:
     # 发布后自动参与抽奖。
     enabled: true
@@ -319,11 +307,8 @@ fansgroup:
     - "1872529203038486609"
   # 完成点赞乐迷笔记任务后自动取消本次点赞（默认 true）。
   autoUnlikeNote: true
-  # 乐迷团播放任务引擎模式：legacy=沿用旧开关（默认关闭不执行），web=使用独立 Web 播放引擎（chunked 分片拉流）。
+  # 乐迷团播放任务引擎模式：legacy=跳过播放任务（默认），web=使用独立 Web 播放引擎（chunked 分片拉流）。
   playMode: "legacy"
-  # 乐迷团是否使用网页端会话（请求时剔除 os cookie），默认关闭（false）。
-  # 如遇乐迷团播放任务无法完成且未触发风控时，可按需手动开启（true）。
-  webSession: false
 
 # 黑胶会员赠送与领取。网页版扫码登录的 Cookie 同样可用。
 vipMemberGift:

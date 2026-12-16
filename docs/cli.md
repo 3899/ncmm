@@ -467,12 +467,12 @@ ncmm --home run task --daily-song-share
 ```
 
 ### 💡 运行流程与原理
-1. **前置校验**：每日推歌需要使用同一移动端会话的 Cookie 与匹配的移动端 UA；`checkToken` 已升级为运行期自动动态生成，不再需要手工在 `config.yaml` 中配置 `accounts.antiCheatTokens`。
+1. **协议与会话隔离**：每日推歌与抽奖统一走内存隔离的 Android `/eapi/` 协议通道（优先使用 `network.user_agent.xeapi`，留空时自动回退内置 Android `9.6.05` UA），兼容 Android、iOS、PC 及网页端 Cookie 且不会回写污染 `cookie.json`；`checkToken` 在运行期自动动态生成，无需手工配置 `accounts.antiCheatTokens`。
 2. **账号选择**：命令行传入 `--cookie-file` 时只执行该账号；否则将依次读取并执行 `accounts.main`（当 `dailySongShare.enableMain` 为 true 时）以及 `accounts.secondary`（当 `dailySongShare.enableSecondaries` 为 true 时）。
 3. **歌曲选择**：若配置了 `dailySongShare.songId`，则固定分享该歌曲；留空时读取 `dailySongShare.playlistId`，默认使用 `13848930701`，从歌单歌曲中随机选择一首。
 4. **图文素材**：标题和正文优先使用 `dailySongShare` 专属配置，缺省时继承 `note` 的本地/远程内容库；图片可使用歌曲封面、歌单封面或自定义图片池。
-5. **话题挂载**：正文不追加话题文本；有话题/活动 ID 时写入 `activityInfoList`，由发布接口挂载话题。默认话题使用抓包确认 of `13827903`（音乐合伙人的乐迷团）、`195425749`（申请音乐合伙人）和 `200773579`（音乐合伙人星探计划）。
-6. **发布后抽奖**：开启 `dailySongShare.lottery.enabled` 后，会尝试报名/登记每日推歌活动、读取 guide 中的抽奖机会并调用抽奖接口；这些接口走移动端 `XEAPI/AEAPI` 请求形态。
+5. **话题挂载**：正文不追加话题文本；仅在配置了 `dailySongShare.topics` 时写入 `activityInfoList`，留空默认提交 `"[]"`，避免未加入对应乐迷团或活动话题失效导致发布返回 `code=250`。
+6. **发布后抽奖**：开启 `dailySongShare.lottery.enabled` 后，通过同一 Android `/eapi/` 会话完成活动状态查询、未报名自动报名、读取 guide 抽奖次数并动态获取 `checkToken` 执行抽奖。
 
 ---
 
