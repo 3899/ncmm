@@ -84,33 +84,40 @@ ncmm update --apply --proxy https://gh-proxy.org
 
 ### 二维码扫码登录 (`qrcode`)
 ```bash
-ncmm login qrcode [-m] [-t 超时时间] [-d 图片输出目录] [-l 二维码纠错等级] [-o Cookie输出文件]
+ncmm login qrcode [--mode macos|web] [-m] [-t 超时时间] [-d 图片输出目录] [-l 二维码纠错等级] [-o Cookie输出文件]
 
-# 示例 1：作为辅助账号登录（默认），二维码图片保存在当前目录
+# 示例 1：使用默认 macOS 桌面端通道作为辅助账号登录
 ncmm login qrcode
 
-# 示例 2：作为主账号登录（显式传入 -m）
-ncmm login qrcode -m
+# 示例 2：指定设备名称与 macOS 版本作为主账号登录
+ncmm login qrcode -m --device-model "MacBook Pro" --osver 15.6
 
-# 示例 3：作为辅助账号登录并指定 Cookie 输出文件名
-ncmm login qrcode -o fan1.json
+# 示例 3：切换 Web 网页端通道并指定 Cookie 输出文件名
+ncmm login qrcode --mode web -o fan1.json
 ```
+- `--mode` (String): 扫码登录通道，可选：
+  - `macos`（默认）：macOS 桌面端 EAPI 通道（`type=4`），签发含完整 macOS 设备指纹的 Cookie（重登已有 macOS Cookie 时自动复用原有 `deviceId` 保持设备一致），可直接用于 `playMode: macos` 及各任务接口；
+  - `web`：官网 Web WEAPI 备选通道（`type=1`），使用隔离临时会话与 2~3 秒轮询，自动补齐网页前端标识 Cookie（`WNMCID`、`WEVNSM`、`_ntes_nuid`、`_ntes_nnid` 等），可直接用于 `playMode: web` 播放计分。
+- `--device-name` (String): `macos` 模式下自定义设备名称（如 `"Alex 的 MacBook Pro"`，留空则随机生成）。
+- `--device-model` (String): `macos` 模式下当 `--device-name` 留空时的机型预设，可选 `MacBook Pro` / `MacBook Air` / `iMac` / `Mac mini`（留空随机）。
+- `--osver` (String): `macos` 模式下系统版本预设（支持 `11`–`27`，如 `15.6`、`26.7.4`、`27.3`，留空从 `14`–`27` 随机）。
 - `-t` / `--timeout` (Duration): 扫码等待和状态轮询的超时时长，默认 `5m` (5分钟)，可填 `10m`、`30s` 等。
 - `-d` / `--dir` (String): 保存临时二维码图片 `qrcode.png` 的目录路径，默认当前工作目录。登录成功或超时后该文件会自动清理。
 - `-o` / `--output` (String): 自定义登录成功后的 Cookie 输出文件。未指定时保持自动命名：主账号优先使用 `accounts.main`，未配置时使用 `cookie.json`；辅助账号使用 `fan_<UID>.json`。
 - `-l` / `--level` (Int): 二维码纠错等级（`0` -> 7%, `1` -> 15% 默认, `2` -> 25%, `3` -> 30%）。
 
-> **说明**：扫码登录会使用全新隔离的临时会话启动（不沿用旧文件中的 `os=pc` 等客户端残留），请求沿用 `network.user_agent.weapi`（默认 `NeteaseMusicDesktop`）以避免 Chrome UA 无易盾指纹时触发 `8821` 风控；二维码格式与 `x-login-chain-id` 请求头对齐官网 `ctWebLogin`，轮询间隔为 **2~3 秒随机抖动**，手机扫码后（`802`）会实时回显扫码账号昵称，登录成功后自动补齐网页前端标识 Cookie（`WNMCID`、`WEVNSM`、`_ntes_nuid`、`_ntes_nnid` 等），生成的 Cookie 可直接用于 `playMode: web` 播放计分。
+> **说明**：手机扫码后（`802`）会实时回显扫码账号昵称；`web` 模式沿用 `network.user_agent.weapi`（默认 `NeteaseMusicDesktop`）以避免 Chrome UA 无易盾指纹时触发 `8821` 风控。
 
 ### 手机号登录 (`phone`)
-支持 **iOS App 模式（默认，推荐·免滑块）**、**Web 网页模式（官网 URS + 易盾滑块）** 与 **PC 客户端模式** 三种通道：
+支持 **macOS 桌面端模式（默认·免滑块）**、**iOS App 模式（免滑块）**、**Web 网页模式（官网 URS + 易盾滑块）** 与 **PC 客户端模式** 四种通道：
 
 ```bash
-# 示例 1：iOS App 模式（默认）——按手机号派生稳定 iPhone 指纹，免滑块直连发码登录
+# 示例 1：macOS 桌面端模式（默认）——免滑块直连发码登录，支持自定义设备画像
 ncmm login phone 188xxxx8888
+ncmm login phone 188xxxx8888 --device-model "MacBook Air" --osver 15.6
 
-# 示例 2：iOS App 模式（配合 --send-only / --captcha 非交互登录，或指定海外区号）
-ncmm login phone 188xxxx8888 --send-only
+# 示例 2：iOS App 模式（免滑块，配合 --send-only / --captcha 非交互登录，或指定海外区号）
+ncmm login phone 188xxxx8888 --mode ios --send-only
 ncmm login phone 188xxxx8888 --captcha 123456 -o fan1.json
 
 # 示例 3：Web 网页模式——启动本地一次性验证页，在浏览器拖动易盾滑块获取短信并登录
@@ -122,16 +129,18 @@ ncmm login phone 188xxxx8888 --mode pc
 ncmm login phone 188xxxx8888 -p "YourPassword"
 ```
 - `--mode` (String): 登录通道，可选：
-  - `ios`（默认）：iOS App EAPI 免滑块短信通道，按手机号确定性派生稳定 iPhone 设备画像，支持海外区号、`--send-only` 与 `--captcha`；
+  - `macos`（默认）：macOS 桌面端免滑块短信通道，支持 `--device-name` / `--device-model` / `--osver`、`--send-only` 与 `--captcha`；
+  - `ios`：iOS App EAPI 免滑块短信通道，按手机号确定性派生稳定 iPhone 设备画像，支持海外区号、`--send-only` 与 `--captcha`；
   - `web`：官网 URS SM4 + VDF + 易盾滑块，签发纯净网页版 Cookie 并补齐网页前端标识字段（若未显式指定 `--mode` 但传入了 `--addr`，会自动切换为 `web` 模式）；
   - `pc`：旧版 PC EAPI 通道（若未显式指定 `--mode` 但传入了 `-p` / `--password`，会自动切换为 `pc` 模式）。
+- `--device-name` / `--device-model` / `--osver`: `macos` 模式下的设备名称、机型预设（`MacBook Pro` / `MacBook Air` / `iMac` / `Mac mini`）与系统版本（`11`–`27`），用法同 `qrcode` 命令。
 - `--addr` (String): `web` 模式下本地易盾验证页监听地址，默认 `127.0.0.1:0`（随机空闲端口）；远程访问可指定如 `0.0.0.0:18923`。
 - `-o` / `--output` (String): 自定义登录成功后的 Cookie 输出文件名（如 `fan1.json`）。
 - `--countrycode` / `--ctcode` (Int): 国家及地区代码，默认 `86` (中国大陆)。
 - `-t` / `--timeout` (Duration): 登录操作的超时时间，默认 `10m` (10分钟)。
 - `-p` / `--password` (String): 登录账号密码（仅 `pc` 模式）。
-- `--captcha` (String): 直接传入短信验证码跳过交互输入（`ios` / `pc` 模式）。
-- `--send-only` (Bool): 仅发送短信验证码后退出（`ios` / `pc` 模式）。
+- `--captcha` (String): 直接传入短信验证码跳过交互输入（`macos` / `ios` / `pc` 模式）。
+- `--send-only` (Bool): 仅发送短信验证码后退出（`macos` / `ios` / `pc` 模式）。
 - `-n` / `--nickname` (String): 回收手机号注册新账号时的昵称（`8860`，仅 `pc` 模式）。
 
 ### Cookie 直接导入 (`cookie`)
@@ -194,10 +203,10 @@ ncmm playids --ids <songId列表> [--ids-file <文件>] [--num <播放数量>] [
 | `--run-min` | 单次运行的最小歌曲数量设定 | 配置项 `run_min` / `0` |
 | `--run-max` | 单次运行的最大歌曲数量设定 | 配置项 `run_max` / `0` |
 | `--cookie-file` | 指定单个 Cookie 文件运行（覆盖配置中的主/辅账号选择） | 空 |
-| `--play-mode` | 播放引擎模式：`legacy`（旧版逻辑）或 `web`（独立 Web 浏览器播放引擎） | 继承配置 `playids.playMode` |
+| `--play-mode` | 播放引擎模式：`legacy`（旧版逻辑）、`web`（独立 Web 浏览器引擎）或 `macos`（独立 macOS 2.3.21 引擎） | 继承配置 `playids.playMode` |
 | `--only` | 仅播放命令行 `--ids` / `--ids-file` 指定的歌曲，不合并配置歌池、不混听日推、不插入兜底歌 | `false` |
 | `--count` | 本次精确播放首数（快捷覆盖 `--run-min` 与 `--run-max`） | `0` |
-| `--verify-rank` | 播放前后查询听歌周榜、总榜、最近播放及 `listenSongs` 并输出差值对比 | `false` |
+| `--verify-rank` | 播放前后查询听歌周榜、总榜、最近播放、`listenSongs` 及实时播放记录（`effective` / 设备 / `tags`）并输出对比 | `false` |
 | `--rank-only` | 仅查询并打印账号当前 `listenSongs`、周榜、总榜与最近播放，不执行播放 | `false` |
 
 ### 💡 使用示例
@@ -226,7 +235,8 @@ ncmm --home run playids --ids 3366663042
 
 > **关于播放引擎与计分**：
 > - `play.webSession` 已于 v1.2.8 废弃并锁定为 `false`。
-> - v1.2.11 新增独立 Web 浏览器播放引擎（`--play-mode web` 或在 `config.yaml` 中设置 `playids.playMode: "web"`）：在沙箱 Cookie Jar 中自动剥离 `os`/`appver`/`deviceId` 等客户端字段、补齐并持久化网页前端标识 Cookie（`WNMCID`、`WEVNSM`、`_ntes_nuid`、`_ntes_nnid`），按真机浏览器行为执行边播边分片拉流（`chunked`）、100 秒绝对网格心跳（`pl/count` + `impress`）及 `clientlogusf.music.163.com/weapi/feedback/weblog` 播放上报；默认 `legacy` 模式保持原有行为不变。
+> - **Web 引擎（`--play-mode web` / `playids.playMode: "web"`）**：在沙箱 Cookie Jar 中自动剥离 `os`/`appver`/`deviceId` 等客户端字段、补齐并持久化网页前端标识 Cookie（`WNMCID`、`WEVNSM`、`_ntes_nuid`、`_ntes_nnid`），按真机浏览器行为执行边播边分片拉流（`chunked`）、100 秒绝对网格心跳（`pl/count` + `impress`）及 `clientlogusf.music.163.com/weapi/feedback/weblog` 播放上报。
+> - **macOS 引擎（`--play-mode macos` / `playids.playMode: "macos"`，v1.3.2+）**：以独立 macOS 2.3.21 客户端协议会话执行播放（支持 `once` 首次拉流/缓存命中策略、约 120 秒 `/eapi/pl/count` 心跳与压缩日志批量上报）；默认 `legacy` 模式保持原有行为不变。
 
 ---
 

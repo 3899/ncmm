@@ -1,7 +1,7 @@
 # NCMM 核心配置。建议优先使用 WebUI；手动修改后需重启服务。
 # 字符串、路径和持续时间建议保留引号；布尔值仅使用 true / false。
 # 配置文件版本，由程序用于识别配置结构，请勿手动降级。
-version: 1.3.1
+version: 1.3.2
 
 # 账号配置
 accounts:
@@ -121,7 +121,7 @@ sign:
     enableShareSong: true
     # 播放日推歌曲，约需 31～45 分钟，默认关闭。
     enablePlayDailyRecommend: false
-    # 播放日推歌曲使用的播放引擎："" 继承 playids，legacy=旧版逻辑，web=独立 Web 浏览器播放引擎。
+    # 播放日推歌曲使用的播放引擎："" 继承 playids，legacy=旧版逻辑，web=独立 Web 浏览器播放引擎，macos=独立 macOS 2.3.21 播放引擎。
     playDailyRecommendMode: ""
     # 自动领取时段红包雨（每天5个时段：00:00-11:59/12:00-15:59/16:00-19:59/20:00-21:59/22:00-23:59，每时段最多6次，自动选最高云贝档，默认关闭）。
     enableRedPacket: false
@@ -162,13 +162,22 @@ webPlayback:
   # 播完上报 end 字段：ui=真机网页常见切歌/循环值，playend=单曲自然播完值。
   endMode: "ui"
 
+# 独立 macOS 播放引擎通用参数（仅当任务 playMode 设为 macos 时生效）
+macosPlayback:
+  # 音频拉流策略：once=同会话单曲首次拉流后续命中缓存（默认推荐），none=不拉流（模拟缓存命中，省流量）。
+  audioMode: "once"
+  # 取流音质：exhigh=极高（默认），standard=标准。
+  level: "exhigh"
+  # 是否在播放期间定期发送 /eapi/pl/count 心跳（默认 true）。
+  heartbeat: true
+
 # 指定歌曲播放
 playids:
   # 主账号参与指定歌曲播放。
   enableMain: false
   # 所有辅助账号参与指定歌曲播放。
   enableSecondaries: true
-  # 播放引擎模式：legacy=旧版逻辑（默认，保持原样），web=独立 Web 浏览器播放引擎。
+  # 播放引擎模式：legacy=旧版逻辑（默认，保持原样），web=独立 Web 浏览器播放引擎，macos=独立 macOS 2.3.21 播放引擎。
   playMode: "legacy"
 
   # 每日首次运行时在上下限间生成当日随机目标，单位：首。
@@ -247,7 +256,7 @@ musician:
 
   # 留空或填 0 时继承 playids 对应配置。
   play:
-    # 播放引擎模式：留空继承 playids，可选 legacy / web。
+    # 播放引擎模式：留空继承 playids，可选 legacy / web / macos。
     playMode: ""
     ids: ""
     idsFile: ""
@@ -307,7 +316,7 @@ fansgroup:
     - "1872529203038486609"
   # 完成点赞乐迷笔记任务后自动取消本次点赞（默认 true）。
   autoUnlikeNote: true
-  # 乐迷团播放任务引擎模式：legacy=跳过播放任务（默认），web=使用独立 Web 播放引擎（chunked 分片拉流）。
+  # 乐迷团播放任务引擎模式：legacy=跳过播放任务（默认），web=独立 Web 播放引擎，macos=独立 macOS 2.3.21 播放引擎。
   playMode: "legacy"
 
 # 黑胶会员赠送与领取。网页版扫码登录的 Cookie 同样可用。

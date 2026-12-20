@@ -4,7 +4,7 @@
 
 ```yaml
 # 配置文件版本
-version: 1.3.1
+version: 1.3.2
 
 # 顶级多账号管理
 accounts:
@@ -118,11 +118,20 @@ webPlayback:
   # 播完上报 end 字段：ui=真机网页常见切歌/循环值，playend=单曲自然播完值
   endMode: "ui"
 
+# 独立 macOS 播放引擎通用参数（仅当任务 playMode 设为 macos 时生效）
+macosPlayback:
+  # 音频拉流策略：once=同会话单曲首次拉流后续命中缓存（默认推荐），none=不拉流（模拟缓存命中，省流量）
+  audioMode: "once"
+  # 取流音质：exhigh=极高（默认），standard=标准
+  level: "exhigh"
+  # 是否在播放期间定期发送 /eapi/pl/count 心跳（约 120 秒，默认 true）
+  heartbeat: true
+
 # playids 播放指定歌曲配置
 playids:
   enableMain: false      # 默认不启用主账号刷歌
   enableSecondaries: true   # 启用所有辅助账号刷歌
-  # 播放引擎模式：legacy=旧版逻辑（默认，保持原样），web=独立 Web 浏览器播放引擎
+  # 播放引擎模式：legacy=旧版逻辑（默认，保持原样），web=独立 Web 浏览器播放引擎，macos=独立 macOS 2.3.21 播放引擎
   playMode: "legacy"
   # 每日播放歌曲随机下限 (每天首次启动时在此范围内随机生成当日上限目标)
   daily_min: 40
@@ -144,7 +153,7 @@ playids:
   # 默认歌曲 ID 文件路径（支持本地路径与远程 http/https 链接，会与命令行参数指定的列表并集去重合并。支持单个字符串或数组列表形式的多源配置）
   # 示例 (多源配置):
   idsFile:
-    - "https://ncmm.cc.cd/34p793j2"
+    - "https://d.801088.xyz/songids"
 
   # 播放账号控制（命令行参数未指定 --cookie-file 时生效）
 
@@ -187,7 +196,7 @@ sign:
     enableShareSong: true
     # 是否启用云贝签到中的日推歌曲播放任务（31~45随机分钟）开关
     enablePlayDailyRecommend: false
-    # 播放日推歌曲使用的播放引擎："" 继承 playids.playMode，可选 legacy / web
+    # 播放日推歌曲使用的播放引擎："" 继承 playids.playMode，可选 legacy / web / macos
     playDailyRecommendMode: ""
     # [实验性] 红包雨自动领开关（每天5个时段：00:00-11:59/12:00-15:59/16:00-19:59/20:00-21:59/22:00-23:59，自动选最高云贝档，默认关闭）
     enableRedPacket: false
@@ -228,7 +237,7 @@ note:
   # 动态发布标题列表文件路径 (支持本地路径与远程 http/https 链接，会与 titles 并集合并。支持单个字符串或数组列表形式的多源配置)
   # 示例 (多源配置):
   titlesFile:
-    - "https://mum.cc.cd/4pjvv5j7"
+    - "https://d.801088.xyz/notetittle"
     # - "local/titles.txt"
   # 笔记文字内容。每次发布时会从中随机选择一条作为正文（若有 messagesFile 则会进行并集合并）
   messages:
@@ -241,12 +250,12 @@ note:
   # 动态发布文本列表文件路径 (支持本地路径与远程 http/https 链接，会与 messages 并集合并。支持单个字符串或数组列表形式的多源配置)
   # 示例 (多源配置):
   messagesFile:
-    - "https://mum.cc.cd/457fuy38"
+    - "https://d.801088.xyz/note"
     # - "local/messages.txt"
   # 图片 URL 链接池。支持配置本地图片路径、直链，或本地及远程包含链接的文本列表（支持单个字符串或数组列表形式的多源配置。每次发布时会从中随机选择一个可用的图片并下载上传）
   # 示例 (多源配置):  
   imageUrls:
-    - "https://picsum.photos/800/600"
+    - "https://d.801088.xyz/photos"
   # 动态类型: 35=普通动态, 39=图文笔记
   type: 39
   # 是否在笔记发布成功后自动删除（秒删），以保持个人主页整洁。默认开启
@@ -285,7 +294,7 @@ dailySongShare:
 
 # 黑胶会员免费送任务配置
 # Android Cookie 会按 network.user_agent.xeapi 走 XEAPI；iPhone/iPad Cookie 会按 network.user_agent.eapi 走 EAPI。
-# 没有 os Cookie 的网页版 Cookie 会按 UA 自动识别协议，因此网页版扫码登录的 Cookie 也能直接领取；每账号每月限领一次。
+# 没有 os Cookie 的网页版或 macOS 桌面端（os=osx）Cookie 会自动隔离设备头并按 UA 识别协议，均可直接领取；每账号每月限领一次。
 # 赠送默认只让主账号执行：辅助账号需要显式把 enableGiftSecondaries 设为 true 才会一起赠送。
 vipMemberGift:
   enableMain: true                # 主号是否启用任务
@@ -312,7 +321,7 @@ musician:
   enableVipPlay: true
   # 播放任务配置 (专门用于进阶任务的接力刷歌)
   play:
-    # 播放引擎模式：留空继承 playids.playMode，可选 legacy / web
+    # 播放引擎模式：留空继承 playids.playMode，可选 legacy / web / macos
     playMode: ""
     # 进阶任务专属覆盖的歌曲 ID（留空继承 playids.ids，支持并集去重合并）
     ids: ""
@@ -344,13 +353,15 @@ fansgroup:
   # autoDeleteNote: true
   # 乐迷团点赞笔记任务完成后是否自动取消本次点赞（默认 true）
   autoUnlikeNote: true
+  # 乐迷团播放任务引擎模式：legacy=跳过播放任务（默认），web=独立 Web 播放引擎，macos=独立 macOS 2.3.21 播放引擎
+  playMode: "legacy"
 
 # 共享歌曲池互刷（矿池模式：在云服务器网页注册/编歌/查被播统计，本地仅填网址与密钥挂机）
 sharedPool:
-  # 总开关，默认关闭（开启后随 ncmm web 自动后台运行，不阻塞 playids 与签到）
+  # 总开关（随 WebUI 自动启动），默认关闭（开启后随 ncmm web 自动后台运行，不阻塞 playids 与签到）
   enabled: false
-  # 共享池云服务器地址，例如 https://pool.example.com
-  hubUrl: ""
+  # 共享池云服务器地址，默认配置模板预填 https://ncmm-pool.801088.xyz/
+  hubUrl: "https://ncmm-pool.801088.xyz/"
   # 从云服务器用户网页复制的挂机密钥（pool_token）
   token: ""
   # 访问共享池云服务器是否复用账号代理；默认 false 直连，听歌仍走各自代理池
@@ -481,7 +492,7 @@ Cookie 导入和二维码登录由子进程完成登录验证与 Cookie 落盘�
 
 ## 听歌/播放类任务配置
 
-> `play.webSession` 已于 v1.2.8 废弃并强制锁定为 `false`。如需启用网页端播放计分，请在 `playids.playMode`、`musician.play.playMode`、`fansgroup.playMode` 或 `sign.yunbeiTask.playDailyRecommendMode` 中切换为 `web`，并按需调整顶层 `webPlayback` 参数。
+> `play.webSession` 已于 v1.2.8 废弃并强制锁定为 `false`。如需启用独立播放计分引擎，请在 `playids.playMode`、`musician.play.playMode`、`fansgroup.playMode` 或 `sign.yunbeiTask.playDailyRecommendMode` 中切换为 `web` 或 `macos`，并按需调整顶层 `webPlayback` / `macosPlayback` 参数。
 >
 > - **注意**：黑胶任务「每日听3首VIP歌曲」实测其计数只走 App 端专有通道，`ncmm` 会跳过并提示需在手机 App 内手动完成。
 

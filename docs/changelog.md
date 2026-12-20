@@ -1,5 +1,36 @@
 # 📝 版本更新记录
 
+## v1.3.2
+
+#### ✨ 新增功能
+
+- **独立 macOS 2.3.21 播放引擎（`playMode: macos` 与 `macosPlayback`）**：
+  - 新增独立 macOS 客户端播放引擎，完整还原 `2.3.21` 协议会话、首播拉流/缓存策略（`audioMode`: `once` / `none`）、音质选择（`level`: `exhigh` / `standard`）、约 120 秒 `/eapi/pl/count` 心跳及分批日志上传；
+  - `playids.playMode`、`musician.play.playMode`、`fansgroup.playMode`、`sign.yunbeiTask.playDailyRecommendMode`、命令行 `ncmm playids --play-mode` 及共享歌曲池均已支持切换 `macos` 引擎，并在 WebUI 策略配置新增「macOS 播放引擎」配置页；
+  - `ncmm playids --verify-rank` 新增实时播放记录核验，输出每首歌曲的 `effective` 状态、播放设备名与 `tags`。
+- **macOS 桌面端扫码与手机验证码登录（含设备画像自定义）**：
+  - `ncmm login qrcode` 新增 `--mode`（默认 `macos` 桌面端 EAPI 通道，保留 `web` 备选），重登已有 macOS Cookie 时自动复用原有复合 `deviceId` 以保持同一设备身份；
+  - `ncmm login phone` 新增 `macos` 桌面端免滑块短信登录通道并设为默认（保留 `ios` / `web` / `pc` 备选）；
+  - 两种登录方式的 `macos` 通道均支持 `--device-name`（设备名称）、`--device-model`（`MacBook Pro` / `MacBook Air` / `iMac` / `Mac mini`）与 `--osver`（macOS 11–27）自定义，并同步接入 WebUI 账号中心。
+
+#### 💫 体验优化与配置调整
+
+- **WebUI 共享歌池快捷控制台升级**：
+  - 共享歌池页新增「随 WebUI 自启」总开关按钮、主/辅账号参与切换开关与 `1路 / 2路 / 3路` 并发分段控制，连接配置卡片支持折叠收纳；
+  - 默认 `config.yaml` 中 `sharedPool.hubUrl` 预置社区共享池地址 可手动修改。
+- **屏蔽域名迁移与老配置自动替换**：
+  - 默认歌曲池、图文标题/正文/配图远程地址、远程废弃曲目列表及黑胶会员礼品内置云端地址统一从 `cc.cd` / `picsum.photos` 迁移至 `801088.xyz` 域名族，解决部分地区对 `cc.cd` 域名的阻断；
+  - 升级至 `v1.3.2` 执行配置自动升级时，通过 YAML AST 精确替换历史默认短链（`tinyurl.com`、`spoo.me`、`mum.cc.cd`、`ncmm.cc.cd` 及 `picsum.photos/800/600`）为新地址并自动去重，保留注释与其它自定义源。
+
+#### 🐞 Bug 修复
+
+- **修复 macOS Cookie（`os=osx`）跨协议请求头兼容问题**：
+  - `api` 客户端、每日推歌与黑胶会员礼品（`vipMemberGift`）接口在检测到 `os=osx` 时自动隔离 macOS 桌面设备字段，防止中文 `osver` 与 `2.3.21` 泄漏到移动端 EAPI / XEAPI 请求头。
+- **修复 Windows 下图文发布图片下载临时文件权限报错**：
+  - `note`、`daily-song-share` 与 `fansgroup` 图片上传改为直接下载到内存（上限 5MB）并由内容或 `Content-Type` 推断扩展名，避免写入系统临时目录触发权限或杀软拦截；图池未配置或全部失败时自动回退日推歌曲封面。
+
+---
+
 ## v1.3.1
 
 #### ✨ 新增功能
