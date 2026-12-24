@@ -101,6 +101,7 @@ sharedPool:
   hubUrl: "https://pool.example.com"
   token: ""
   hubUseProxy: false
+  hubProxy: ""
   enableMain: true
   enableSecondaries: true
   accounts: []
@@ -120,7 +121,8 @@ sharedPool:
 | `enabled` | `bool` | `false` | 共享歌曲池随 WebUI 自动启动总开关。开启后随 `ncmm web` 自动后台运行，关闭则停止挂机 |
 | `hubUrl` | `string` | `"https://ncmm-pool.801088.xyz/"` | 共享池云服务器地址（默认配置模板已预填社区公共池地址，可按需改为自建地址） |
 | `token` | `string` | `""` | 从共享池用户门户复制的挂机密钥（`pool_token`） |
-| `hubUseProxy` | `bool` | `false` | 访问共享池服务器是否复用代理。默认 `false` 直连更稳，实际听歌仍走各自账号的代理设置 |
+| `hubUseProxy` | `bool` | `false` | 访问共享池服务器代理总开关。默认 `false` 直连（即便填了 `hubProxy` 也不生效），开启后优先用 `hubProxy`，留空则复用账号代理 |
+| `hubProxy` | `string` | `""` | 可选：开启 `hubUseProxy` 后仅连接共享池云服务器时使用的独立代理（支持 `http` / `https` / `socks5` / `socks5h`），不影响听歌；共享节点可能撞上单 IP 限制（429） |
 | `enableMain` | `bool` | `true` | 是否允许主账号参与挂机赚取时间（自动避开自己及绑定音乐人歌曲） |
 | `enableSecondaries` | `bool` | `true` | 是否允许辅助小号参与挂机赚取时间 |
 | `accounts` | `[]string` | `[]` | 可选：显式指定参与挂机的 1~3 个本地 Cookie 文件路径；留空时按 `enableMain` / `enableSecondaries` 自动选取 |

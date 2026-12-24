@@ -97,7 +97,7 @@ ncmm login qrcode --mode web -o fan1.json
 ```
 - `--mode` (String): 扫码登录通道，可选：
   - `macos`（默认）：macOS 桌面端 EAPI 通道（`type=4`），签发含完整 macOS 设备指纹的 Cookie（重登已有 macOS Cookie 时自动复用原有 `deviceId` 保持设备一致），可直接用于 `playMode: macos` 及各任务接口；
-  - `web`：官网 Web WEAPI 备选通道（`type=1`），使用隔离临时会话与 2~3 秒轮询，自动补齐网页前端标识 Cookie（`WNMCID`、`WEVNSM`、`_ntes_nuid`、`_ntes_nnid` 等），可直接用于 `playMode: web` 播放计分。
+  - `web`：官网 Web WEAPI 备选通道（`type=1`），使用隔离临时会话与 2~3 秒轮询，自动补齐网页前端标识 Cookie（`WNMCID`、`WEVNSM`、`_ntes_nuid`、`_ntes_nnid` 等），可直接用于 `playMode: web` 播放计分（在 WebUI 中还会自动采集浏览器 `sDeviceId` 并支持 `-462` 手动易盾滑块验证）。
 - `--device-name` (String): `macos` 模式下自定义设备名称（如 `"Alex 的 MacBook Pro"`，留空则随机生成）。
 - `--device-model` (String): `macos` 模式下当 `--device-name` 留空时的机型预设，可选 `MacBook Pro` / `MacBook Air` / `iMac` / `Mac mini`（留空随机）。
 - `--osver` (String): `macos` 模式下系统版本预设（支持 `11`–`27`，如 `15.6`、`26.7.4`、`27.3`，留空从 `14`–`27` 随机）。
@@ -106,7 +106,7 @@ ncmm login qrcode --mode web -o fan1.json
 - `-o` / `--output` (String): 自定义登录成功后的 Cookie 输出文件。未指定时保持自动命名：主账号优先使用 `accounts.main`，未配置时使用 `cookie.json`；辅助账号使用 `fan_<UID>.json`。
 - `-l` / `--level` (Int): 二维码纠错等级（`0` -> 7%, `1` -> 15% 默认, `2` -> 25%, `3` -> 30%）。
 
-> **说明**：手机扫码后（`802`）会实时回显扫码账号昵称；`web` 模式沿用 `network.user_agent.weapi`（默认 `NeteaseMusicDesktop`）以避免 Chrome UA 无易盾指纹时触发 `8821` 风控。
+> **说明**：手机扫码后（`802`）会实时回显扫码账号昵称；CLI 命令行 `qrcode --mode web` 沿用 `network.user_agent.weapi`，若本地网络触发 `-462` 滑块验证建议使用 `ncmm web`（WebUI）的「Web 网页端」扫码完成手动滑块。
 
 ### 手机号登录 (`phone`)
 支持 **macOS 桌面端模式（默认·免滑块）**、**iOS App 模式（免滑块）**、**Web 网页模式（官网 URS + 易盾滑块）** 与 **PC 客户端模式** 四种通道：
@@ -141,7 +141,9 @@ ncmm login phone 188xxxx8888 -p "YourPassword"
 - `-p` / `--password` (String): 登录账号密码（仅 `pc` 模式）。
 - `--captcha` (String): 直接传入短信验证码跳过交互输入（`macos` / `ios` / `pc` 模式）。
 - `--send-only` (Bool): 仅发送短信验证码后退出（`macos` / `ios` / `pc` 模式）。
-- `-n` / `--nickname` (String): 回收手机号注册新账号时的昵称（`8860`，仅 `pc` 模式）。
+- `-n` / `--nickname` (String): 回收手机号注册新账号时的昵称（`8860`，配合 `--twice-action register`；支持 `macos` 与 `pc` 模式）。
+- `--twice-action` (String): 非交互处理 `8860`/`8861` 二次放号验证动作：`confirm`（确认原账号继续登录）/ `register`（解绑注册新号，需传 `-n`）/ `answer`（提交安全问题答案）；通过环境变量 `NCMM_LOGIN_MUSIC_TU` 传入 `MUSIC_TU` 会话凭证。
+- `--twice-answer` (String): 当 `--twice-action answer`（`8861`）时指定选中的问题选项标题或 `'none'`。
 
 ### Cookie 直接导入 (`cookie`)
 支持自动识别 Header 字符串、多种 JSON 结构（EditThisCookie 数组、Resty Jar、包装对象、域名分组对象及 Firefox Cookie Quick Manager 嵌套对象）和 Netscape 文件，并将解析出的标准化 JSON 格式 Cookie 写入指定输出文件，同时自动登记回写至配置文件中：
@@ -207,7 +209,7 @@ ncmm playids --ids <songId列表> [--ids-file <文件>] [--num <播放数量>] [
 | `--only` | 仅播放命令行 `--ids` / `--ids-file` 指定的歌曲，不合并配置歌池、不混听日推、不插入兜底歌 | `false` |
 | `--count` | 本次精确播放首数（快捷覆盖 `--run-min` 与 `--run-max`） | `0` |
 | `--verify-rank` | 播放前后查询听歌周榜、总榜、最近播放、`listenSongs` 及实时播放记录（`effective` / 设备 / `tags`）并输出对比 | `false` |
-| `--rank-only` | 仅查询并打印账号当前 `listenSongs`、周榜、总榜与最近播放，不执行播放 | `false` |
+| `--rank-only` | 仅查询并打印账号当前 `listenSongs`、周榜、总榜、最近播放及实时播放记录（`effective` / 设备 / `tags`），不执行播放 | `false` |
 
 ### 💡 使用示例
 ```bash
@@ -220,8 +222,9 @@ ncmm playids --ids-file ./songs.txt
 # 3. 调试播放：使用 Web 引擎精确播放 1 首并验收排行/最近播放/listenSongs 变化
 ncmm playids --cookie-file ./fan1.json --play-mode web --ids 3366663042 --only --count 1 --verify-rank
 
-# 4. 仅查询账号当前排行、最近播放与累计听歌数（不播放）
+# 4. 仅查询账号当前排行、最近播放、实时播放记录与累计听歌数（不播放）
 ncmm playids --cookie-file ./fan1.json --rank-only
+ncmm playids --cookie-file ./fan1.json --ids 3366663042 --rank-only
 
 # 5. 配合 --home 在指定的隔离工作目录下运行播放任务（自动加载 run/config.yaml 并在该目录下轮询辅助账号进行播放）
 ncmm --home run playids --ids 3366663042

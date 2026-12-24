@@ -83,9 +83,9 @@ network:
   user_agent:
     # 默认兜底 User-Agent。当下面 weapi 或 eapi 留空时会自动退回使用此值。
     default: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) NeteaseMusicDesktop/2.3.17.1034"
-    # MacOS/WEB 客户端 WEAPI 请求使用的 UA（扫码登录等接口依赖此 UA，避免 Chrome UA 触发 8821 风控）
+    # MacOS/WEB 客户端 WEAPI 请求使用的 UA（CLI 命令行扫码登录等接口使用此 UA）
     weapi: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) NeteaseMusicDesktop/2.3.17.1034"
-    # Web 浏览器播放引擎（playMode=web）与 Web 手机验证码登录专用 UA；留空时使用内置 Chrome 浏览器 UA
+    # Web 浏览器播放引擎（playMode=web）、Web 手机验证码登录与 WebUI Web 网页端扫码专用 UA；留空时使用内置 Chrome 浏览器 UA
     web_player: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.0.0 Safari/537.36"
     # 移动手机APP客户端（eapi协议接口，如音乐人做任务、防风控套件相关API）所使用的 User-Agent
     eapi: "NeteaseMusic 9.4.95/6806 (iPhone; iOS 16.6.1; zh_CN)"
@@ -364,8 +364,10 @@ sharedPool:
   hubUrl: "https://ncmm-pool.801088.xyz/"
   # 从云服务器用户网页复制的挂机密钥（pool_token）
   token: ""
-  # 访问共享池云服务器是否复用账号代理；默认 false 直连，听歌仍走各自代理池
+  # 访问共享池云服务器是否使用代理（总开关）；默认 false 直连，听歌仍走各自代理池
   hubUseProxy: false
+  # 可选：开启 hubUseProxy 后仅用于连接共享池云服务器的独立代理（留空则复用账号代理；支持 http/https/socks5/socks5h，不影响听歌）
+  hubProxy: ""
   # 允许主账号参与挂机赚时间（自动排除自己及绑定音乐人名下歌曲）
   enableMain: true
   # 允许辅助账号参与挂机赚时间

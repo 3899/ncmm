@@ -1,5 +1,32 @@
 # 📝 版本更新记录
 
+## v1.3.3
+
+#### ✨ 新增功能与协议升级
+
+- **WebUI Web 网页端扫码接入 `-462` 手动易盾滑块与真实浏览器设备指纹（`sDeviceId`）**：
+  - WebUI 选择「Web 网页端 (备选)」扫码时改用真实浏览器 UA（`network.user_agent.web_player`）与 `x-os: web` 请求头，发起扫码前通过同源隔离隐藏页加载官网 `deviceid.js` 采集浏览器易盾指纹并调通 `/weapi/middle/device-info/web/get` 获取服务端签发的 `sDeviceId`，使 `x-login-chain-id`、`QrcodeCheck` 与最终签发的 `MUSIC_U` 完整对齐官网网页端并支持 Web 播放计分；
+  - 轮询遇到 `-462`（`encrypt-pages`）风控拦截时自动暂停并弹出同源隔离易盾滑块验证框，校验提交 `/weapi/frontrisk/verify/check` 后无缝恢复扫码轮询直至登录成功（支持失败重试与通过「完成安全滑块」按钮重新打开）。
+- **macOS / PC 手机验证码登录补齐 `8860` / `8861` 完整交互与 CLI 参数**：
+  - CLI 与 WebUI 的 `macOS` / `PC` 手机验证码登录新增 `code=8860`（二次放号账号归属确认：先展示绑定历史账号信息再确认继续登录或显式解绑注册新号，绝不静默误注册覆盖）与 `code=8861`（账号安全问题选项验证）；
+  - `ncmm login phone` 新增 `--twice-action`（`confirm` / `register` / `answer`，支持配合 `NCMM_LOGIN_MUSIC_TU`）与 `--twice-answer` 参数；macOS 通道补齐 Watchman DID 预热、匿名会话（`MUSIC_A` / `NMTID`）、`MConfig-Info` 版本对齐（`546816`）、`ntes_kaola_ad=1`、跨步会话复用（`NCMM_LOGIN_SESSION`）及 `10004` / `-462` / `8821` 自动回退 `/eapi/w/login/cellphone`。
+- **`ncmm playids --rank-only` 与 `--verify-rank` 实时播放记录增强**：
+  - `ncmm playids --rank-only` 同步查询并展示最近实时播放历史记录（`playTime`、`effective`、播放设备与风控 `tags`），方便直接核验新登录 Cookie 的播放计分状态。
+- **共享歌曲池客户端独立代理配置（`sharedPool.hubProxy`，#74）**：
+  - 新增 `sharedPool.hubProxy` 可选独立代理地址，仅在开启 `sharedPool.hubUseProxy` 后用于连接共享池云服务器，不影响各账号听歌代理路由。
+
+#### 🐞 Bug 修复
+
+- **修复乐迷团、动态配图与音乐人 VIP 领奖接口问题（#75）**：
+  - 乐迷团点赞笔记新增自动翻页检索未赞他人动态，避免首页无候选可赞帖子时误跳过；
+  - 乐迷团图文加速任务适配多图上传（不足时由每日推荐歌曲封面自动补齐）与正文最小字数要求，并修复 `fans/group/feed/recommend/get` 查询参数 URL 转义；
+  - 移除音乐人 VIP 领奖（`MusicianVipGet`）与评论等场景冗余无效的 `checkToken` 依赖。
+- **修复 `--home` 目录下单文件 Cookie 导入及插件调用路径解析问题**：
+  - 修复 Cookie 文件直接置于 `--home` 目录下时回写 `config.yaml` 路径生成异常，并统一修复插件调用与账号状态探测对 `${HOME}` 路径的展开解析。
+- **修复 `ncmm login phone` 参数/运行失败时重复输出命令行 Usage 帮助文本的问题**。
+
+---
+
 ## v1.3.2
 
 #### ✨ 新增功能

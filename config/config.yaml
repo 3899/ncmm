@@ -251,7 +251,7 @@ musician:
   enableVipNote: true
   # VIP 进阶任务执行专属播放目标。
   enableVipPlay: true
-  # VIP 进阶任务完成且到达领取时间后自动领取黑胶 VIP（每月一次，自动动态获取 checkToken）。
+  # VIP 进阶任务完成且到达领取时间后自动领取黑胶 VIP（每月一次）。
   enableVipClaim: true
 
   # 留空或填 0 时继承 playids 对应配置。
@@ -345,8 +345,10 @@ sharedPool:
   hubUrl: "https://ncmm-pool.801088.xyz/"
   # 从云服务器用户网页复制的挂机密钥（pool_token）。
   token: ""
-  # 访问共享池云服务器是否复用账号代理；默认 false 直连，听歌仍走各自代理池。
+  # 访问共享池云服务器是否使用代理（总开关）；默认 false 直连，听歌仍走各自代理池。
   hubUseProxy: false
+  # 可选：开启 hubUseProxy 后仅用于连接共享池云服务器的独立代理（留空则复用账号代理；支持 http/https/socks5/socks5h，不影响网易云听歌）。
+  hubProxy: ""
   # 允许主账号参与挂机赚时间（自动排除自己及绑定音乐人名下歌曲）。
   enableMain: true
   # 允许辅助账号参与挂机赚时间。
